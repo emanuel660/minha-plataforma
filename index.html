@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minha Plataforma | Séries</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
+header{padding:22px 6%;display:flex;justify-content:space-between;align-items:center;background:#17171d}
+.logo{font-size:25px;font-weight:bold;color:#e50914}
+header span{font-size:13px;color:#bbb}
+.hero{padding:75px 7%;background:linear-gradient(90deg,#101014,#30151d,#101014);min-height:330px}
+.hero h1{font-size:38px;margin:0 0 15px}
+.hero p{max-width:430px;color:#ddd;line-height:1.6}
+button{background:#e50914;color:white;border:0;padding:13px 22px;border-radius:5px;font-weight:bold;cursor:pointer}
+section{padding:25px 6%}
+section h2{font-size:22px}
+.catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:16px}
+.card{background:#202027;border-radius:9px;overflow:hidden;cursor:pointer}
+.poster{height:190px;display:flex;align-items:center;justify-content:center;font-size:45px;background:linear-gradient(145deg,#43212d,#17171d)}
+.card h3{font-size:15px;margin:12px}
+.card p{font-size:12px;color:#aaa;margin:0 12px 14px}
+.search{padding:12px;width:100%;max-width:400px;background:#222;color:white;border:1px solid #444;border-radius:6px}
+footer{text-align:center;padding:30px;color:#888;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">MINHA SÉRIES+</div>
+<span>Minha plataforma de streaming</span>
+</header>
+<div class="hero">
+<h1>Suas histórias começam aqui.</h1>
+<p>Descubra séries, acompanhe episódios e aproveite histórias criadas para você.</p>
+<button onclick="document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})">VER SÉRIES</button>
+</div>
+<section id="catalogo">
+<h2>Nosso catálogo</h2>
+<input class="search" id="busca" placeholder="Pesquisar séries..." oninput="filtrar()">
+<br><br>
+<div class="catalog" id="lista">
+<div class="card">
+<div class="poster">🎬</div>
+<h3>Minha primeira série</h3>
+<p>Em breve • Temporada 1</p>
+</div>
+<div class="card">
+<div class="poster">🔥</div>
+<h3>Histórias de Rua</h3>
+<p>Em breve • Temporada 1</p>
+</div>
+<div class="card">
+<div class="poster">🌙</div>
+<h3>Segredos da Noite</h3>
+<p>Em breve • Temporada 1</p>
+</div>
+</div>
+</section>
+<footer>
+MINHA SÉRIES+ © 2026<br>
+Todos os direitos reservados.
+</footer>
+<script>
+function filtrar(){
+let busca=document.getElementById('busca').value.toLowerCase();
+document.querySelectorAll('.card').forEach(card=>{
+card.style.display=card.innerText.toLowerCase().includes(busca)?'block':'none';
+});
+}
+</script>
+</body>
+</html>
