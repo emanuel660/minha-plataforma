@@ -3,71 +3,110 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minha Plataforma | Séries</title>
+<title>MINHA SÉRIES+</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
-header{padding:22px 6%;display:flex;justify-content:space-between;align-items:center;background:#17171d}
-.logo{font-size:25px;font-weight:bold;color:#e50914}
-header span{font-size:13px;color:#bbb}
-.hero{padding:75px 7%;background:linear-gradient(90deg,#101014,#30151d,#101014);min-height:330px}
-.hero h1{font-size:38px;margin:0 0 15px}
-.hero p{max-width:430px;color:#ddd;line-height:1.6}
-button{background:#e50914;color:white;border:0;padding:13px 22px;border-radius:5px;font-weight:bold;cursor:pointer}
-section{padding:25px 6%}
-section h2{font-size:22px}
-.catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:16px}
-.card{background:#202027;border-radius:9px;overflow:hidden;cursor:pointer}
-.poster{height:190px;display:flex;align-items:center;justify-content:center;font-size:45px;background:linear-gradient(145deg,#43212d,#17171d)}
-.card h3{font-size:15px;margin:12px}
-.card p{font-size:12px;color:#aaa;margin:0 12px 14px}
-.search{padding:12px;width:100%;max-width:400px;background:#222;color:white;border:1px solid #444;border-radius:6px}
-footer{text-align:center;padding:30px;color:#888;font-size:12px}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;background:#19191f;gap:15px}
+.logo{font-size:27px;font-weight:bold;color:#ed102b}
+header span{color:#bbb;font-size:13px}
+.hero{padding:75px 6%;background:linear-gradient(90deg,#101014,#48101f,#101014);min-height:340px}
+.hero h1{font-size:42px;max-width:600px}
+.hero p{color:#ddd;font-size:18px;line-height:1.5}
+button{background:#ed102b;color:white;border:0;border-radius:7px;padding:14px 22px;font-weight:bold;cursor:pointer}
+section{padding:25px 4%}
+h2{font-size:23px}
+input{width:100%;padding:16px;background:#24242b;border:1px solid #555;border-radius:8px;color:white;font-size:16px}
+.catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;margin-top:22px}
+.card{background:#222228;border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s}
+.card:hover{transform:scale(1.03)}
+.poster{height:220px;background:linear-gradient(145deg,#65152d,#17171d);display:flex;align-items:center;justify-content:center;font-size:65px}
+.info{padding:13px}
+.info h3{margin:5px 0 10px}
+.info p{color:#aaa;font-size:13px}
+#details{display:none;padding:30px 6%;background:#202027}
+#details p{color:#ccc;line-height:1.6}
+footer{text-align:center;color:#888;padding:35px}
+@media(max-width:500px){.hero h1{font-size:34px}.poster{height:190px}}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">MINHA SÉRIES+</div>
 <span>Minha plataforma de streaming</span>
 </header>
+
 <div class="hero">
 <h1>Suas histórias começam aqui.</h1>
 <p>Descubra séries, acompanhe episódios e aproveite histórias criadas para você.</p>
-<button onclick="document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})">VER SÉRIES</button>
+<button onclick="document.getElementById('catalogo').scrollIntoView()">VER SÉRIES</button>
 </div>
+
 <section id="catalogo">
 <h2>Nosso catálogo</h2>
-<input class="search" id="busca" placeholder="Pesquisar séries..." oninput="filtrar()">
-<br><br>
-<div class="catalog" id="lista">
-<div class="card">
-<div class="poster">🎬</div>
-<h3>Minha primeira série</h3>
-<p>Em breve • Temporada 1</p>
-</div>
-<div class="card">
-<div class="poster">🔥</div>
-<h3>Histórias de Rua</h3>
-<p>Em breve • Temporada 1</p>
-</div>
-<div class="card">
-<div class="poster">🌙</div>
-<h3>Segredos da Noite</h3>
-<p>Em breve • Temporada 1</p>
-</div>
-</div>
+<input id="search" placeholder="Pesquisar séries..." oninput="filterSeries()">
+<div class="catalog" id="series"></div>
 </section>
-<footer>
-MINHA SÉRIES+ © 2026<br>
-Todos os direitos reservados.
-</footer>
+
+<section id="details">
+<h2 id="detailTitle"></h2>
+<p id="detailDescription"></p>
+<p id="detailSeason"></p>
+<button onclick="alert('Em breve: episódios disponíveis para assistir!')">ASSISTIR</button>
+<button onclick="closeDetails()" style="background:#444">VOLTAR</button>
+</section>
+
+<footer>MINHA SÉRIES+ © 2026</footer>
+
 <script>
-function filtrar(){
-let busca=document.getElementById('busca').value.toLowerCase();
-document.querySelectorAll('.card').forEach(card=>{
-card.style.display=card.innerText.toLowerCase().includes(busca)?'block':'none';
-});
+const shows=[
+ {title:"Minha primeira série",icon:"🎬",season:"Temporada 1",description:"Uma história especial para começar nosso catálogo."},
+ {title:"Histórias de Rua",icon:"🔥",season:"Temporada 1",description:"Histórias emocionantes que acontecem nas ruas."},
+ {title:"Segredos da Noite",icon:"🌙",season:"Temporada 1",description:"Mistérios e aventuras que acontecem depois do anoitecer."},
+ {title:"Novas Histórias",icon:"⭐",season:"Temporada 1",description:"Novas aventuras chegando à plataforma."}
+];
+
+function render(items){
+ const container=document.getElementById("series");
+ container.innerHTML="";
+ items.forEach(show=>{
+  const card=document.createElement("div");
+  card.className="card";
+  const poster=document.createElement("div");
+  poster.className="poster";
+  poster.textContent=show.icon;
+  const info=document.createElement("div");
+  info.className="info";
+  const title=document.createElement("h3");
+  title.textContent=show.title;
+  const season=document.createElement("p");
+  season.textContent="Em breve • "+show.season;
+  info.append(title,season);
+  card.append(poster,info);
+  card.onclick=()=>openDetails(show);
+  container.appendChild(card);
+ });
 }
+
+function filterSeries(){
+ const term=document.getElementById("search").value.toLowerCase();
+ render(shows.filter(s=>s.title.toLowerCase().includes(term)));
+}
+function openDetails(show){
+ document.getElementById("detailTitle").textContent=show.title;
+ document.getElementById("detailDescription").textContent=show.description;
+ document.getElementById("detailSeason").textContent=show.season;
+ document.getElementById("details").style.display="block";
+ document.getElementById("details").scrollIntoView();
+}
+
+function closeDetails(){
+ document.getElementById("details").style.display="none";
+ document.getElementById("catalogo").scrollIntoView();
+}
+
+render(shows);
 </script>
 </body>
 </html>
