@@ -7,16 +7,18 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
-header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;background:#19191f;gap:15px}
+header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;background:#19191f;gap:15px;flex-wrap:wrap}
 .logo{font-size:27px;font-weight:bold;color:#ed102b}
 header span{color:#bbb;font-size:13px}
 .hero{padding:75px 6%;background:linear-gradient(90deg,#101014,#48101f,#101014);min-height:340px}
 .hero h1{font-size:42px;max-width:600px}
 .hero p{color:#ddd;font-size:18px;line-height:1.5}
 button{background:#ed102b;color:white;border:0;border-radius:7px;padding:14px 22px;font-weight:bold;cursor:pointer}
+button.secondary{background:#444}
+button:disabled{opacity:.6;cursor:not-allowed}
 section{padding:25px 4%}
 h2{font-size:23px}
-input{width:100%;padding:16px;background:#24242b;border:1px solid #555;border-radius:8px;color:white;font-size:16px}
+input{width:100%;padding:14px;background:#24242b;border:1px solid #555;border-radius:8px;color:white;font-size:16px;margin:7px 0 12px}
 .catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;margin-top:22px}
 .card{background:#222228;border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s}
 .card:hover{transform:scale(1.03)}
@@ -26,15 +28,26 @@ input{width:100%;padding:16px;background:#24242b;border:1px solid #555;border-ra
 .info p{color:#aaa;font-size:13px}
 #details{display:none;padding:30px 6%;background:#202027}
 #details p{color:#ccc;line-height:1.6}
+#loginPanel,#adminPanel{display:none;background:#1b1b23;margin:20px 4%;padding:24px;border:1px solid #444;border-radius:12px}
+#loginPanel{max-width:520px}
+#adminPanel{max-width:900px}
+.muted{color:#bbb;font-size:14px;line-height:1.5}
+#authMessage,#adminMessage{padding:10px 0;color:#ffd27a;white-space:pre-wrap}
+.manager-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #38383f;flex-wrap:wrap}
+.manager-row small{color:#aaa}
+.status-active{color:#68e58b}
+.status-inactive{color:#ffb36b}
+.add-row{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:10px;align-items:center}
+.add-row input{margin:0}
 footer{text-align:center;color:#888;padding:35px}
-@media(max-width:500px){.hero h1{font-size:34px}.poster{height:190px}}
+@media(max-width:500px){.hero h1{font-size:34px}.poster{height:190px}.add-row{grid-template-columns:1fr}.add-row button{width:100%}}
 </style>
 </head>
 <body>
-
 <header>
 <div class="logo">MINHA SÉRIES+</div>
 <span>Minha plataforma de streaming</span>
+<button id="authButton" type="button">ENTRAR</button>
 </header>
 
 <div class="hero">
@@ -42,6 +55,36 @@ footer{text-align:center;color:#888;padding:35px}
 <p>Descubra séries, acompanhe episódios e aproveite histórias criadas para você.</p>
 <button onclick="document.getElementById('catalogo').scrollIntoView()">VER SÉRIES</button>
 </div>
+
+<section id="loginPanel" aria-label="Acesso administrativo">
+<h2>Entrar na plataforma</h2>
+<p class="muted">Entre com uma conta já cadastrada. O cadastro de novas contas não é feito por esta tela.</p>
+<form id="loginForm">
+<label for="loginEmail">E-mail</label>
+<input id="loginEmail" type="email" autocomplete="username" required>
+<label for="loginPassword">Senha</label>
+<input id="loginPassword" type="password" autocomplete="current-password" required>
+<button id="loginSubmit" type="submit">ENTRAR</button>
+<button id="closeLogin" class="secondary" type="button">FECHAR</button>
+</form>
+<div id="authMessage" role="status"></div>
+</section>
+
+<section id="adminPanel" aria-label="Administração de colaboradores">
+<h2>Painel de administração</h2>
+<p class="muted">Somente administradores e colaboradores ativos conseguem abrir este painel. Cadastre colaboradores pelo e-mail que já usam para entrar na plataforma.</p>
+<p id="signedInAs" class="muted"></p>
+<h3>Autorizar colaborador</h3>
+<div class="add-row">
+<input id="newManagerEmail" type="email" placeholder="E-mail da pessoa já cadastrada" autocomplete="off">
+<button id="addManager" type="button">AUTORIZAR</button>
+</div>
+<p class="muted">A pessoa precisa ter uma conta criada no Supabase. A autorização não cria uma conta nem envia senha.</p>
+<div id="adminMessage" role="status"></div>
+<h3>Colaboradores</h3>
+<div id="managerList"><p class="muted">Carregando...</p></div>
+<button id="refreshManagers" class="secondary" type="button">ATUALIZAR LISTA</button>
+</section>
 
 <section id="catalogo">
 <h2>Nosso catálogo</h2>
@@ -54,12 +97,17 @@ footer{text-align:center;color:#888;padding:35px}
 <p id="detailDescription"></p>
 <p id="detailSeason"></p>
 <button onclick="alert('Em breve: episódios disponíveis para assistir!')">ASSISTIR</button>
-<button onclick="closeDetails()" style="background:#444">VOLTAR</button>
+<button onclick="closeDetails()" class="secondary">VOLTAR</button>
 </section>
 
 <footer>MINHA SÉRIES+ © 2026</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://wdqjfjbefefnyptltxoi.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_N-WuaNOJLq-K09GRyIaPlw_cuX2dnyH";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
 const shows=[
  {title:"Minha primeira série",icon:"🎬",season:"Temporada 1",description:"Uma história especial para começar nosso catálogo."},
  {title:"Histórias de Rua",icon:"🔥",season:"Temporada 1",description:"Histórias emocionantes que acontecem nas ruas."},
@@ -71,24 +119,15 @@ function render(items){
  const container=document.getElementById("series");
  container.innerHTML="";
  items.forEach(show=>{
-  const card=document.createElement("div");
-  card.className="card";
-  const poster=document.createElement("div");
-  poster.className="poster";
-  poster.textContent=show.icon;
-  const info=document.createElement("div");
-  info.className="info";
-  const title=document.createElement("h3");
-  title.textContent=show.title;
-  const season=document.createElement("p");
-  season.textContent="Em breve • "+show.season;
-  info.append(title,season);
-  card.append(poster,info);
-  card.onclick=()=>openDetails(show);
-  container.appendChild(card);
+  const card=document.createElement("div"); card.className="card";
+  const poster=document.createElement("div"); poster.className="poster"; poster.textContent=show.icon;
+  const info=document.createElement("div"); info.className="info";
+  const title=document.createElement("h3"); title.textContent=show.title;
+  const season=document.createElement("p"); season.textContent="Em breve • "+show.season;
+  info.append(title,season); card.append(poster,info);
+  card.onclick=()=>openDetails(show); container.appendChild(card);
  });
 }
-
 function filterSeries(){
  const term=document.getElementById("search").value.toLowerCase();
  render(shows.filter(s=>s.title.toLowerCase().includes(term)));
@@ -100,12 +139,122 @@ function openDetails(show){
  document.getElementById("details").style.display="block";
  document.getElementById("details").scrollIntoView();
 }
-
 function closeDetails(){
  document.getElementById("details").style.display="none";
  document.getElementById("catalogo").scrollIntoView();
 }
 
+const loginPanel=document.getElementById("loginPanel");
+const adminPanel=document.getElementById("adminPanel");
+const authButton=document.getElementById("authButton");
+const authMessage=document.getElementById("authMessage");
+const adminMessage=document.getElementById("adminMessage");
+const managerList=document.getElementById("managerList");
+
+function showLogin(){
+ loginPanel.style.display="block";
+ adminPanel.style.display="none";
+ authMessage.textContent="";
+ loginPanel.scrollIntoView({behavior:"smooth"});
+}
+function hideLogin(){loginPanel.style.display="none";}
+function setBusy(button,busy,label){
+ button.disabled=busy;
+ if(busy){button.dataset.oldLabel=button.textContent;button.textContent=label;}
+ else if(button.dataset.oldLabel){button.textContent=button.dataset.oldLabel;delete button.dataset.oldLabel;}
+}
+async function loadCollaborators(){
+ managerList.textContent="Carregando...";
+ adminMessage.textContent="";
+ const {data,error}=await db.rpc("admin_list_collaborators");
+ if(error){
+  adminPanel.style.display="none";
+  adminMessage.textContent="Não foi possível abrir a administração: "+error.message;
+  return false;
+ }
+ managerList.innerHTML="";
+ if(!data || data.length===0){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum colaborador cadastrado ainda.";managerList.appendChild(empty);
+ }else{
+  data.forEach(person=>{
+   const row=document.createElement("div");row.className="manager-row";
+   const details=document.createElement("div");
+   const email=document.createElement("strong");email.textContent=person.email;
+   const meta=document.createElement("div");meta.className=person.active?"status-active":"status-inactive";
+   meta.textContent=(person.active?"ATIVO":"INATIVO")+" • "+person.role;
+   details.append(email,meta);
+   const action=document.createElement("button");action.type="button";
+   action.className=person.active?"secondary":"";
+   action.textContent=person.active?"DESATIVAR":"REATIVAR";
+   action.addEventListener("click",()=>changeCollaborator(person.email,!person.active,action));
+   row.append(details,action);managerList.appendChild(row);
+  });
+ }
+ return true;
+}
+async function openAdmin(session){
+ hideLogin();
+ document.getElementById("signedInAs").textContent="Conta conectada: "+(session.user.email||"usuário autenticado");
+ adminPanel.style.display="block";
+ authButton.textContent="SAIR";
+ const ok=await loadCollaborators();
+ if(!ok){adminPanel.style.display="none";authButton.textContent="SAIR";}
+}
+async function changeCollaborator(email,active,button){
+ if(!confirm((active?"Reativar":"Desativar")+" o acesso de "+email+"?"))return;
+ setBusy(button,true,"AGUARDE...");
+ const {error}=await db.rpc("admin_manage_collaborator",{p_email:email,p_active:active});
+ setBusy(button,false);
+ if(error){adminMessage.textContent="Não foi possível alterar o acesso: "+error.message;return;}
+ adminMessage.textContent="Acesso "+(active?"reativado":"desativado")+" com sucesso.";
+ await loadCollaborators();
+}
+document.getElementById("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=document.getElementById("loginSubmit");
+ setBusy(button,true,"ENTRANDO...");
+ authMessage.textContent="";
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ setBusy(button,false);
+ if(error){authMessage.textContent="Não foi possível entrar: "+error.message;return;}
+ await openAdmin(data.session);
+});
+document.getElementById("closeLogin").addEventListener("click",hideLogin);
+document.getElementById("addManager").addEventListener("click",async()=>{
+ const email=document.getElementById("newManagerEmail").value.trim();
+ if(!email){adminMessage.textContent="Informe o e-mail do colaborador.";return;}
+ const button=document.getElementById("addManager");
+ setBusy(button,true,"AUTORIZANDO...");
+ adminMessage.textContent="";
+ const {error}=await db.rpc("admin_manage_collaborator",{p_email:email,p_active:true});
+ setBusy(button,false);
+ if(error){adminMessage.textContent="Não foi possível autorizar: "+error.message;return;}
+ document.getElementById("newManagerEmail").value="";
+ adminMessage.textContent="Colaborador autorizado com sucesso.";
+ await loadCollaborators();
+});
+document.getElementById("refreshManagers").addEventListener("click",loadCollaborators);
+authButton.addEventListener("click",async()=>{
+ const {data}=await db.auth.getSession();
+ if(data.session){
+  await db.auth.signOut();
+  adminPanel.style.display="none";
+  authButton.textContent="ENTRAR";
+  adminMessage.textContent="";
+ }else{showLogin();}
+});
+db.auth.onAuthStateChange((_event,session)=>{
+ if(!session){
+  adminPanel.style.display="none";
+  authButton.textContent="ENTRAR";
+ }
+});
+(async()=>{
+ const {data}=await db.auth.getSession();
+ if(data.session)await openAdmin(data.session);
+})();
 render(shows);
 </script>
 </body>
