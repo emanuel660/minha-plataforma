@@ -91,6 +91,7 @@ footer{text-align:center;color:#888;padding:35px}
 <label for="contentCategory">Categoria</label><input id="contentCategory" placeholder="Ação, drama, comédia...">
 <label for="contentYear">Ano</label><input id="contentYear" type="number" min="1900" max="2100" placeholder="2026">
 <label for="contentPoster">Endereço da imagem da capa (opcional)</label><input id="contentPoster" type="url" placeholder="https://...">
+<label for="movieVideo">Vídeo privado (para filmes)</label><select id="movieVideo"><option value="">Selecione um vídeo enviado (opcional para séries)</option></select>
 <label for="contentDescription">Descrição</label><textarea id="contentDescription" rows="3" placeholder="Sinopse do conteúdo"></textarea>
 <button id="saveContent" type="submit">CADASTRAR FILME/SÉRIE</button>
 </form>
@@ -137,7 +138,7 @@ footer{text-align:center;color:#888;padding:35px}
 <section id="details">
 <h2 id="detailTitle"></h2>
 <p id="detailDescription"></p>
-<p id="detailSeason"></p>
+<div id="detailSeason"></div>
 <button onclick="alert('Em breve: episódios disponíveis para assistir!')">ASSISTIR</button>
 <button onclick="closeDetails()" class="secondary">VOLTAR</button>
 </section>
@@ -385,7 +386,9 @@ function fillContentSelects(){
  adminSeasons.forEach(s=>{const parent=adminCatalog.find(c=>c.id===s.serie_id);const o=document.createElement("option");o.value=s.id;o.textContent=(parent?.titulo||"Série")+" — "+(s.titulo||("Temporada "+s.numero));seasonSelect.appendChild(o);});
  const videoSelect=document.getElementById("episodeVideo");
  videoSelect.innerHTML='<option value="">Selecione um vídeo enviado</option>';
- uploadedVideoFiles.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;videoSelect.appendChild(o);});
+ const movieSelect=document.getElementById("movieVideo");
+ movieSelect.innerHTML='<option value="">Selecione um vídeo enviado (obrigatório para filmes)</option>';
+ uploadedVideoFiles.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;videoSelect.appendChild(o.cloneNode(true));movieSelect.appendChild(o);});
 }
 function renderAdminContent(){
  const container=document.getElementById("adminContentList");container.innerHTML="";
@@ -420,7 +423,10 @@ async function togglePublish(table,column,id,current,button){
 }
 document.getElementById("seriesForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=document.getElementById("saveContent");setBusy(button,true,"SALVANDO...");
- const payload={titulo:document.getElementById("contentTitle").value.trim(),tipo:document.getElementById("contentType").value,descricao:document.getElementById("contentDescription").value.trim(),categoria:document.getElementById("contentCategory").value.trim(),ano:document.getElementById("contentYear").value?Number(document.getElementById("contentYear").value):null,poster_url:document.getElementById("contentPoster").value.trim()||null,video_url:"",destaque:false,publicado:false};
+ const type=document.getElementById("contentType").value;
+ const selectedMovieVideo=document.getElementById("movieVideo").value;
+ if(type==="Filme"&&!selectedMovieVideo){setBusy(button,false);document.getElementById("contentMessage").textContent="Selecione o vídeo privado do filme antes de cadastrar.";return;}
+ const payload={titulo:document.getElementById("contentTitle").value.trim(),tipo:type,descricao:document.getElementById("contentDescription").value.trim(),categoria:document.getElementById("contentCategory").value.trim(),ano:document.getElementById("contentYear").value?Number(document.getElementById("contentYear").value):null,poster_url:document.getElementById("contentPoster").value.trim()||null,video_url:"",video_path:type==="Filme"?selectedMovieVideo:null,destaque:false,publicado:false};
  const {error}=await db.from("Catálogo").insert(payload);setBusy(button,false);
  if(error){document.getElementById("contentMessage").textContent="Erro ao cadastrar: "+error.message;return;}
  event.target.reset();document.getElementById("contentMessage").textContent="Filme/série cadastrado como rascunho. Agora você pode adicionar temporadas e episódios.";
