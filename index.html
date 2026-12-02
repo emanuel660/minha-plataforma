@@ -45,7 +45,7 @@ footer{text-align:center;color:#888;padding:35px}
 
 <section id="catalogo">
 <h2>Nosso catálogo</h2>
-<input id="search" placeholder="Pesquisar séries..." oninput="filterSeries()">
+<input id="search" placeholder="Pesquisar filmes e séries..." oninput="filterSeries()">
 <div class="catalog" id="series"></div>
 </section>
 
@@ -53,60 +53,55 @@ footer{text-align:center;color:#888;padding:35px}
 <h2 id="detailTitle"></h2>
 <p id="detailDescription"></p>
 <p id="detailSeason"></p>
-<button onclick="alert('Em breve: episódios disponíveis para assistir!')">ASSISTIR</button>
+<button onclick="watchSelected()">ASSISTIR</button>
 <button onclick="closeDetails()" style="background:#444">VOLTAR</button>
 </section>
 
 <footer>MINHA SÉRIES+ © 2026</footer>
 
-<script>
-const shows=[
- {title:"Minha primeira série",icon:"🎬",season:"Temporada 1",description:"Uma história especial para começar nosso catálogo."},
- {title:"Histórias de Rua",icon:"🔥",season:"Temporada 1",description:"Histórias emocionantes que acontecem nas ruas."},
- {title:"Segredos da Noite",icon:"🌙",season:"Temporada 1",description:"Mistérios e aventuras que acontecem depois do anoitecer."},
- {title:"Novas Histórias",icon:"⭐",season:"Temporada 1",description:"Novas aventuras chegando à plataforma."}
-];
-
-function render(items){
- const container=document.getElementById("series");
- container.innerHTML="";
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const supabase = createClient("https://wdqjfjbefefnyptltxoi.supabase.co", "sb_publishable_N-WuaNOJLq-K09GRyIaPlw_cuX2dnyH");
+let shows = [], selectedShow = null;
+function render(items) {
+ const container=document.getElementById("series"); container.innerHTML="";
+ if(!items.length){container.textContent="Nenhum título publicado encontrado.";return;}
  items.forEach(show=>{
-  const card=document.createElement("div");
-  card.className="card";
-  const poster=document.createElement("div");
-  poster.className="poster";
-  poster.textContent=show.icon;
-  const info=document.createElement("div");
-  info.className="info";
-  const title=document.createElement("h3");
-  title.textContent=show.title;
-  const season=document.createElement("p");
-  season.textContent="Em breve • "+show.season;
-  info.append(title,season);
-  card.append(poster,info);
-  card.onclick=()=>openDetails(show);
-  container.appendChild(card);
+  const card=document.createElement("div");card.className="card";
+  const poster=document.createElement("div");poster.className="poster";
+  if(show.poster_url){const img=document.createElement("img");img.src=show.poster_url;img.alt=show.titulo||"Pôster";img.style="width:100%;height:100%;object-fit:cover";poster.appendChild(img);}else poster.textContent="🎬";
+  const info=document.createElement("div");info.className="info";
+  const title=document.createElement("h3");title.textContent=show.titulo||"Sem título";
+  const meta=document.createElement("p");meta.textContent=[show.tipo,show.ano].filter(Boolean).join(" • ");
+  info.append(title,meta);card.append(poster,info);card.onclick=()=>openDetails(show);container.appendChild(card);
  });
 }
-
-function filterSeries(){
- const term=document.getElementById("search").value.toLowerCase();
- render(shows.filter(s=>s.title.toLowerCase().includes(term)));
+async function loadCatalog(){
+ const container=document.getElementById("series");container.textContent="Carregando catálogo...";
+ const {data,error}=await supabase.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,video_url,destaque,publicado").eq("publicado",true).order("created_at",{ascending:false});
+ if(error){console.error(error);container.textContent="Não foi possível carregar o catálogo. Verifique a conexão e as permissões do Supabase.";return;}
+ shows=data||[];render(shows);
 }
+window.filterSeries=function(){
+ const term=document.getElementById("search").value.toLocaleLowerCase("pt-BR");
+ render(shows.filter(s=>(s.titulo||"").toLocaleLowerCase("pt-BR").includes(term)||(s.categoria||"").toLocaleLowerCase("pt-BR").includes(term)));
+};
 function openDetails(show){
- document.getElementById("detailTitle").textContent=show.title;
- document.getElementById("detailDescription").textContent=show.description;
- document.getElementById("detailSeason").textContent=show.season;
- document.getElementById("details").style.display="block";
- document.getElementById("details").scrollIntoView();
+ selectedShow=show;
+ document.getElementById("detailTitle").textContent=show.titulo||"";
+ document.getElementById("detailDescription").textContent=show.descricao||"";
+ document.getElementById("detailSeason").textContent=[show.tipo,show.categoria,show.ano].filter(Boolean).join(" • ");
+ const section=document.getElementById("details");section.style.display="block";
+ const old=document.getElementById("player");if(old)old.remove();section.scrollIntoView();
 }
-
-function closeDetails(){
- document.getElementById("details").style.display="none";
- document.getElementById("catalogo").scrollIntoView();
-}
-
-render(shows);
+window.closeDetails=function(){document.getElementById("details").style.display="none";document.getElementById("catalogo").scrollIntoView();};
+window.watchSelected=function(){
+ if(!selectedShow||!selectedShow.video_url){alert("Este título ainda não tem vídeo cadastrado.");return;}
+ let player=document.getElementById("player");
+ if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.style="width:100%;max-width:900px;display:block;margin:20px auto;background:#000";document.getElementById("details").appendChild(player);}
+ player.src=selectedShow.video_url;player.load();player.play().catch(()=>{});
+};
+loadCatalog();
 </script>
 </body>
 </html>
