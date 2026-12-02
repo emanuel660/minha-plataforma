@@ -416,9 +416,9 @@ function renderAdminContent(){
    adminEpisodes.filter(e=>e.temporada_id===season.id).forEach(ep=>{
     const er=document.createElement("div");er.className="manager-row";er.style.paddingLeft="36px";
     const ei=document.createElement("div");const et=document.createElement("strong");et.textContent="E"+ep.numero+" — "+ep.titulo;const em=document.createElement("small");em.textContent=(ep.publicado?"PUBLICADO":"RASCUNHO")+" • "+ep.video_path;em.className=ep.publicado?"status-active":"status-inactive";ei.append(et,em);
-    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    const actions=document.createElement("div");actions.style.cssText="display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:150px";
     const eb=document.createElement("button");eb.type="button";eb.className=ep.publicado?"secondary":"";eb.textContent=ep.publicado?"DESPUBLICAR":"PUBLICAR";eb.addEventListener("click",()=>togglePublish("series_episodes","id",ep.id,ep.publicado,eb));
-    const preview=document.createElement("button");preview.type="button";preview.className="secondary";preview.textContent="TESTAR VÍDEO";preview.addEventListener("click",()=>playAdminEpisode(ep.id,ep.titulo));
+    const preview=document.createElement("button");preview.type="button";preview.className="secondary";preview.textContent="▶ TESTAR VÍDEO";preview.style.cssText="background:#145c37;color:#fff;white-space:nowrap";preview.addEventListener("click",()=>playAdminEpisode(ep.id,ep.titulo));
     actions.append(eb,preview);er.append(ei,actions);container.appendChild(er);
    });
   });
