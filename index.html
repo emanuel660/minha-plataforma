@@ -84,6 +84,14 @@ footer{text-align:center;color:#888;padding:35px}
 <h3>Colaboradores</h3>
 <div id="managerList"><p class="muted">Carregando...</p></div>
 <button id="refreshManagers" class="secondary" type="button">ATUALIZAR LISTA</button>
+<hr style="border-color:#38383f;margin:28px 0">
+<h3>Arquivos de vídeo privados</h3>
+<p class="muted">Os vídeos enviados aqui ficam em armazenamento privado. Somente administradores e colaboradores ativos conseguem listar, baixar ou excluir os arquivos. Clientes ainda não recebem acesso até configurarmos assinatura e compras.</p>
+<input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.m3u8,.ts">
+<button id="uploadVideo" type="button">ENVIAR VÍDEO</button>
+<div id="videoMessage" class="muted" role="status"></div>
+<div id="videoList"><p class="muted">Carregando vídeos...</p></div>
+<button id="refreshVideos" class="secondary" type="button">ATUALIZAR VÍDEOS</button>
 </section>
 
 <section id="catalogo">
@@ -198,6 +206,7 @@ async function openAdmin(session){
  adminPanel.style.display="block";
  authButton.textContent="SAIR";
  const ok=await loadCollaborators();
+ if(ok)await loadVideos();
  if(!ok){adminPanel.style.display="none";authButton.textContent="SAIR";}
 }
 async function changeCollaborator(email,active,button){
@@ -236,6 +245,63 @@ document.getElementById("addManager").addEventListener("click",async()=>{
  await loadCollaborators();
 });
 document.getElementById("refreshManagers").addEventListener("click",loadCollaborators);
+
+async function loadVideos(){
+ const videoList=document.getElementById("videoList");
+ const videoMessage=document.getElementById("videoMessage");
+ videoList.textContent="Carregando vídeos...";
+ const {data,error}=await db.storage.from("videos").list("",{limit:100,sortBy:{column:"name",order:"asc"}});
+ if(error){videoList.textContent="Não foi possível listar os vídeos: "+error.message;return;}
+ videoList.innerHTML="";
+ const files=(data||[]).filter(item=>item.name && item.id);
+ if(!files.length){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum vídeo enviado ainda.";videoList.appendChild(empty);return;
+ }
+ files.forEach(file=>{
+  const row=document.createElement("div");row.className="manager-row";
+  const info=document.createElement("div");
+  const name=document.createElement("strong");name.textContent=file.name;
+  const size=document.createElement("small");size.textContent="Arquivo privado";
+  info.append(name,size);
+  const actions=document.createElement("div");
+  const download=document.createElement("button");download.type="button";download.className="secondary";download.textContent="LINK TEMPORÁRIO";
+  download.addEventListener("click",async()=>{
+   const {data:linkData,error:linkError}=await db.storage.from("videos").createSignedUrl(file.name,60);
+   if(linkError){videoMessage.textContent="Erro ao gerar link: "+linkError.message;return;}
+   window.open(linkData.signedUrl,"_blank","noopener");
+  });
+  const remove=document.createElement("button");remove.type="button";remove.textContent="EXCLUIR";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Excluir o arquivo "+file.name+"?"))return;
+   const {error:deleteError}=await db.storage.from("videos").remove([file.name]);
+   if(deleteError){videoMessage.textContent="Erro ao excluir: "+deleteError.message;return;}
+   videoMessage.textContent="Arquivo excluído.";
+   await loadVideos();
+  });
+  actions.append(download,remove);row.append(info,actions);videoList.appendChild(row);
+ });
+}
+document.getElementById("uploadVideo").addEventListener("click",async()=>{
+ const input=document.getElementById("videoFile");
+ const file=input.files && input.files[0];
+ const message=document.getElementById("videoMessage");
+ const button=document.getElementById("uploadVideo");
+ if(!file){message.textContent="Escolha um arquivo de vídeo primeiro.";return;}
+ const allowed=["video/mp4","video/webm","video/quicktime","video/x-matroska","application/vnd.apple.mpegurl","video/mp2t"];
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(!allowed.includes(file.type) && !["m3u8","ts"].includes(ext)){message.textContent="Formato não permitido. Use MP4, WebM, MOV, MKV, M3U8 ou TS.";return;}
+ const safeName=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").replace(/^-+|-+$/g,"");
+ const path=Date.now()+"-"+safeName;
+ setBusy(button,true,"ENVIANDO...");
+ message.textContent="Enviando arquivo privado. Não feche esta página...";
+ const {error}=await db.storage.from("videos").upload(path,file,{contentType:file.type||undefined,upsert:false});
+ setBusy(button,false);
+ if(error){message.textContent="Falha no envio: "+error.message;return;}
+ input.value="";
+ message.textContent="Vídeo enviado com segurança para o bucket privado.";
+ await loadVideos();
+});
+document.getElementById("refreshVideos").addEventListener("click",loadVideos);
 authButton.addEventListener("click",async()=>{
  const {data}=await db.auth.getSession();
  if(data.session){
