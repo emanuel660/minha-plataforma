@@ -117,6 +117,12 @@ footer{text-align:center;color:#888;padding:35px}
 <div id="episodeMessage" class="muted" role="status"></div>
 <h3>Conteúdos cadastrados</h3>
 <div id="adminContentList"><p class="muted">Carregando catálogo...</p></div>
+<div id="adminVideoPlayer" style="display:none;background:#111;padding:14px;border:1px solid #444;border-radius:10px;margin:18px 0">
+ <h3 id="adminVideoTitle">Prévia do episódio</h3>
+ <video id="adminVideoElement" controls playsinline preload="metadata" style="display:block;width:100%;max-height:65vh;background:#000;border-radius:8px"></video>
+ <p id="adminVideoStatus" class="muted">Prévia privada para administradores.</p>
+ <button id="closeAdminVideo" class="secondary" type="button">FECHAR PLAYER</button>
+</div>
 <button id="refreshAdminContent" class="secondary" type="button">ATUALIZAR CONTEÚDOS</button>
 <hr style="border-color:#38383f;margin:28px 0"><h3>Colaboradores</h3>
 <div id="managerList"><p class="muted">Carregando...</p></div>
@@ -410,7 +416,10 @@ function renderAdminContent(){
    adminEpisodes.filter(e=>e.temporada_id===season.id).forEach(ep=>{
     const er=document.createElement("div");er.className="manager-row";er.style.paddingLeft="36px";
     const ei=document.createElement("div");const et=document.createElement("strong");et.textContent="E"+ep.numero+" — "+ep.titulo;const em=document.createElement("small");em.textContent=(ep.publicado?"PUBLICADO":"RASCUNHO")+" • "+ep.video_path;em.className=ep.publicado?"status-active":"status-inactive";ei.append(et,em);
-    const eb=document.createElement("button");eb.type="button";eb.className=ep.publicado?"secondary":"";eb.textContent=ep.publicado?"DESPUBLICAR":"PUBLICAR";eb.addEventListener("click",()=>togglePublish("series_episodes","id",ep.id,ep.publicado,eb));er.append(ei,eb);container.appendChild(er);
+    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    const eb=document.createElement("button");eb.type="button";eb.className=ep.publicado?"secondary":"";eb.textContent=ep.publicado?"DESPUBLICAR":"PUBLICAR";eb.addEventListener("click",()=>togglePublish("series_episodes","id",ep.id,ep.publicado,eb));
+    const preview=document.createElement("button");preview.type="button";preview.className="secondary";preview.textContent="TESTAR VÍDEO";preview.addEventListener("click",()=>playAdminEpisode(ep.id,ep.titulo));
+    actions.append(eb,preview);er.append(ei,actions);container.appendChild(er);
    });
   });
  });
@@ -448,6 +457,32 @@ document.getElementById("episodeForm").addEventListener("submit",async event=>{
  if(error){document.getElementById("episodeMessage").textContent="Erro ao vincular episódio: "+error.message;return;}
  document.getElementById("episodeTitle").value="";document.getElementById("episodeDescription").value="";document.getElementById("episodeMessage").textContent="Episódio vinculado ao vídeo e salvo como rascunho.";await loadAdminContent();
 });
+
+async function playAdminEpisode(episodeId,title){
+ const panel=document.getElementById("adminVideoPlayer");
+ const video=document.getElementById("adminVideoElement");
+ const status=document.getElementById("adminVideoStatus");
+ document.getElementById("adminVideoTitle").textContent=title||"Prévia do episódio";
+ panel.style.display="block";
+ panel.scrollIntoView({behavior:"smooth",block:"center"});
+ video.pause();video.removeAttribute("src");video.load();
+ status.textContent="Preparando link privado e temporário...";
+ const {data,error}=await db.functions.invoke("admin-video-playback",{body:{episode_id:episodeId}});
+ if(error||!data?.signedUrl){
+  status.textContent=data?.error||error?.message||"Não foi possível abrir este vídeo. Confirme seu login de administrador.";
+  return;
+ }
+ video.src=data.signedUrl;
+ video.load();
+ status.textContent="Link privado válido por 5 minutos. Esta prévia é somente administrativa.";
+ try{await video.play();}catch(_e){status.textContent="Vídeo carregado. Toque em reproduzir no player.";}
+}
+document.getElementById("closeAdminVideo").addEventListener("click",()=>{
+ const video=document.getElementById("adminVideoElement");
+ video.pause();video.removeAttribute("src");video.load();
+ document.getElementById("adminVideoPlayer").style.display="none";
+});
+
 document.getElementById("refreshAdminContent").addEventListener("click",loadAdminContent);
 
 document.getElementById("refreshVideos").addEventListener("click",loadVideos);
