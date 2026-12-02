@@ -359,7 +359,7 @@ document.getElementById("createCustomerAccount").addEventListener("click",async(
  const button=document.getElementById("createCustomerAccount");
  setBusy(button,true,"CRIANDO CONTA...");
  authMessage.textContent="";
- const {data,error}=await db.auth.signUp({email,password});
+ const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:"https://emanuel660.github.io/minha-plataforma/"}});
  setBusy(button,false);
  if(error){authMessage.textContent="Não foi possível criar a conta: "+error.message;return;}
  if(data.session){await openAdmin(data.session);}
