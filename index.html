@@ -81,7 +81,41 @@ footer{text-align:center;color:#888;padding:35px}
 </div>
 <p class="muted">A pessoa precisa ter uma conta criada no Supabase. A autorização não cria uma conta nem envia senha.</p>
 <div id="adminMessage" role="status"></div>
-<h3>Colaboradores</h3>
+<hr style="border-color:#38383f;margin:28px 0">
+<h3>Cadastro de filmes e séries</h3>
+<p class="muted">Cadastre primeiro o filme ou a série. Depois, se for série, adicione temporadas e episódios vinculados aos vídeos que já estão no armazenamento privado. Os novos registros começam como não publicados.</p>
+<form id="seriesForm">
+<label for="contentTitle">Título</label><input id="contentTitle" required maxlength="180" placeholder="Nome do filme ou série">
+<label for="contentType">Tipo</label>
+<select id="contentType" required><option value="Série">Série</option><option value="Filme">Filme</option></select>
+<label for="contentCategory">Categoria</label><input id="contentCategory" placeholder="Ação, drama, comédia...">
+<label for="contentYear">Ano</label><input id="contentYear" type="number" min="1900" max="2100" placeholder="2026">
+<label for="contentPoster">Endereço da imagem da capa (opcional)</label><input id="contentPoster" type="url" placeholder="https://...">
+<label for="contentDescription">Descrição</label><textarea id="contentDescription" rows="3" placeholder="Sinopse do conteúdo"></textarea>
+<button id="saveContent" type="submit">CADASTRAR FILME/SÉRIE</button>
+</form>
+<div id="contentMessage" class="muted" role="status"></div>
+<h3>Adicionar temporada</h3>
+<form id="seasonForm">
+<label for="seasonSeries">Série</label><select id="seasonSeries" required><option value="">Carregando séries...</option></select>
+<label for="seasonNumber">Número da temporada</label><input id="seasonNumber" type="number" min="1" value="1" required>
+<label for="seasonTitle">Nome da temporada (opcional)</label><input id="seasonTitle" placeholder="Ex.: Primeira temporada">
+<button id="saveSeason" type="submit">CADASTRAR TEMPORADA</button>
+</form>
+<h3>Adicionar episódio</h3>
+<form id="episodeForm">
+<label for="episodeSeason">Temporada</label><select id="episodeSeason" required><option value="">Selecione uma série/temporada</option></select>
+<label for="episodeNumber">Número do episódio</label><input id="episodeNumber" type="number" min="1" value="1" required>
+<label for="episodeTitle">Título do episódio</label><input id="episodeTitle" required maxlength="180" placeholder="Nome do episódio">
+<label for="episodeDescription">Descrição (opcional)</label><textarea id="episodeDescription" rows="2"></textarea>
+<label for="episodeVideo">Vídeo privado enviado anteriormente</label><select id="episodeVideo" required><option value="">Carregando vídeos...</option></select>
+<button id="saveEpisode" type="submit">VINCULAR EPISÓDIO AO VÍDEO</button>
+</form>
+<div id="episodeMessage" class="muted" role="status"></div>
+<h3>Conteúdos cadastrados</h3>
+<div id="adminContentList"><p class="muted">Carregando catálogo...</p></div>
+<button id="refreshAdminContent" class="secondary" type="button">ATUALIZAR CONTEÚDOS</button>
+<hr style="border-color:#38383f;margin:28px 0"><h3>Colaboradores</h3>
 <div id="managerList"><p class="muted">Carregando...</p></div>
 <button id="refreshManagers" class="secondary" type="button">ATUALIZAR LISTA</button>
 <hr style="border-color:#38383f;margin:28px 0">
@@ -116,36 +150,58 @@ const SUPABASE_URL = "https://wdqjfjbefefnyptltxoi.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_N-WuaNOJLq-K09GRyIaPlw_cuX2dnyH";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const shows=[
- {title:"Minha primeira série",icon:"🎬",season:"Temporada 1",description:"Uma história especial para começar nosso catálogo."},
- {title:"Histórias de Rua",icon:"🔥",season:"Temporada 1",description:"Histórias emocionantes que acontecem nas ruas."},
- {title:"Segredos da Noite",icon:"🌙",season:"Temporada 1",description:"Mistérios e aventuras que acontecem depois do anoitecer."},
- {title:"Novas Histórias",icon:"⭐",season:"Temporada 1",description:"Novas aventuras chegando à plataforma."}
-];
+let publicShows=[];
+let adminCatalog=[];
+let adminSeasons=[];
+let adminEpisodes=[];
+let uploadedVideoFiles=[];
 
 function render(items){
  const container=document.getElementById("series");
  container.innerHTML="";
+ if(!items.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Nenhum filme ou série publicado ainda.";container.appendChild(empty);return;}
  items.forEach(show=>{
-  const card=document.createElement("div"); card.className="card";
-  const poster=document.createElement("div"); poster.className="poster"; poster.textContent=show.icon;
-  const info=document.createElement("div"); info.className="info";
-  const title=document.createElement("h3"); title.textContent=show.title;
-  const season=document.createElement("p"); season.textContent="Em breve • "+show.season;
-  info.append(title,season); card.append(poster,info);
-  card.onclick=()=>openDetails(show); container.appendChild(card);
+  const card=document.createElement("div");card.className="card";
+  const poster=document.createElement("div");poster.className="poster";
+  if(show.poster_url){const img=document.createElement("img");img.src=show.poster_url;img.alt="Capa de "+show.titulo;img.style.cssText="width:100%;height:100%;object-fit:cover";poster.appendChild(img);}else{poster.textContent=show.tipo==="Filme"?"🎬":"📺";}
+  const info=document.createElement("div");info.className="info";
+  const title=document.createElement("h3");title.textContent=show.titulo||"Sem título";
+  const meta=document.createElement("p");meta.textContent=[show.tipo,show.ano,show.categoria].filter(Boolean).join(" • ");
+  info.append(title,meta);card.append(poster,info);card.addEventListener("click",()=>openDetails(show));container.appendChild(card);
  });
+}
+async function loadPublicCatalog(){
+ const {data,error}=await db.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,destaque").eq("publicado",true).order("destaque",{ascending:false}).order("titulo");
+ if(error){document.getElementById("series").textContent="Não foi possível carregar o catálogo: "+error.message;return;}
+ publicShows=data||[];filterSeries();
 }
 function filterSeries(){
  const term=document.getElementById("search").value.toLowerCase();
- render(shows.filter(s=>s.title.toLowerCase().includes(term)));
+ render(publicShows.filter(s=>(s.titulo||"").toLowerCase().includes(term)));
 }
-function openDetails(show){
- document.getElementById("detailTitle").textContent=show.title;
- document.getElementById("detailDescription").textContent=show.description;
- document.getElementById("detailSeason").textContent=show.season;
+async function openDetails(show){
+ document.getElementById("detailTitle").textContent=show.titulo||"";
+ document.getElementById("detailDescription").textContent=show.descricao||"";
+ const detail=document.getElementById("detailSeason");
+ detail.textContent="Carregando temporadas e episódios...";
  document.getElementById("details").style.display="block";
  document.getElementById("details").scrollIntoView();
+ if(show.tipo==="Filme"){
+  detail.textContent="Filme cadastrado. A reprodução para clientes será ativada junto com as regras de assinatura e compra.";
+  return;
+ }
+ const {data:seasons,error}=await db.from("series_seasons").select("id,numero,titulo").eq("serie_id",show.id).eq("publicado",true).order("numero");
+ if(error){detail.textContent="Não foi possível carregar temporadas.";return;}
+ detail.innerHTML="";
+ if(!seasons?.length){detail.textContent="Temporadas em preparação.";return;}
+ for(const season of seasons){
+  const block=document.createElement("div");const heading=document.createElement("h3");heading.textContent=season.titulo||("Temporada "+season.numero);block.appendChild(heading);
+  const {data:episodes}=await db.from("series_episodes").select("id,numero,titulo,descricao").eq("temporada_id",season.id).eq("publicado",true).order("numero");
+  if(!episodes?.length){const p=document.createElement("p");p.className="muted";p.textContent="Episódios em preparação.";block.appendChild(p);}
+  (episodes||[]).forEach(ep=>{const p=document.createElement("p");p.textContent="Episódio "+ep.numero+" — "+ep.titulo;block.appendChild(p);});
+  detail.appendChild(block);
+ }
+ const note=document.createElement("p");note.className="muted";note.textContent="A reprodução para clientes será liberada depois da configuração de assinaturas e compras.";detail.appendChild(note);
 }
 function closeDetails(){
  document.getElementById("details").style.display="none";
@@ -206,7 +262,7 @@ async function openAdmin(session){
  adminPanel.style.display="block";
  authButton.textContent="SAIR";
  const ok=await loadCollaborators();
- if(ok)await loadVideos();
+ if(ok){await loadVideos();await loadAdminContent();}
  if(!ok){adminPanel.style.display="none";authButton.textContent="SAIR";}
 }
 async function changeCollaborator(email,active,button){
@@ -300,7 +356,92 @@ document.getElementById("uploadVideo").addEventListener("click",async()=>{
  input.value="";
  message.textContent="Vídeo enviado com segurança para o bucket privado.";
  await loadVideos();
+ await loadAdminContent();
 });
+
+async function loadAdminContent(){
+ const msg=document.getElementById("contentMessage");
+ const [catalogRes,seasonRes,episodeRes,videoRes]=await Promise.all([
+  db.from("Catálogo").select("id,titulo,tipo,publicado,ano").order("titulo"),
+  db.from("series_seasons").select("id,serie_id,numero,titulo,publicado").order("serie_id").order("numero"),
+  db.from("series_episodes").select("id,temporada_id,numero,titulo,video_path,publicado").order("temporada_id").order("numero"),
+  db.storage.from("videos").list("",{limit:100,sortBy:{column:"name",order:"asc"}})
+ ]);
+ if(catalogRes.error){msg.textContent="Erro ao carregar catálogo administrativo: "+catalogRes.error.message;return;}
+ if(seasonRes.error){msg.textContent="Erro ao carregar temporadas: "+seasonRes.error.message;return;}
+ if(episodeRes.error){msg.textContent="Erro ao carregar episódios: "+episodeRes.error.message;return;}
+ adminCatalog=catalogRes.data||[];adminSeasons=seasonRes.data||[];adminEpisodes=episodeRes.data||[];
+ uploadedVideoFiles=(videoRes.data||[]).filter(x=>x.id&&x.name);
+ fillContentSelects();
+ renderAdminContent();
+}
+function fillContentSelects(){
+ const seriesSelect=document.getElementById("seasonSeries");
+ const seriesOnly=adminCatalog.filter(x=>(x.tipo||"").toLowerCase().includes("s"));
+ seriesSelect.innerHTML='<option value="">Selecione uma série</option>';
+ seriesOnly.forEach(s=>{const o=document.createElement("option");o.value=s.id;o.textContent=s.titulo;seriesSelect.appendChild(o);});
+ const seasonSelect=document.getElementById("episodeSeason");
+ seasonSelect.innerHTML='<option value="">Selecione uma temporada</option>';
+ adminSeasons.forEach(s=>{const parent=adminCatalog.find(c=>c.id===s.serie_id);const o=document.createElement("option");o.value=s.id;o.textContent=(parent?.titulo||"Série")+" — "+(s.titulo||("Temporada "+s.numero));seasonSelect.appendChild(o);});
+ const videoSelect=document.getElementById("episodeVideo");
+ videoSelect.innerHTML='<option value="">Selecione um vídeo enviado</option>';
+ uploadedVideoFiles.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;videoSelect.appendChild(o);});
+}
+function renderAdminContent(){
+ const container=document.getElementById("adminContentList");container.innerHTML="";
+ if(!adminCatalog.length){const p=document.createElement("p");p.className="muted";p.textContent="Nenhum filme ou série cadastrado ainda.";container.appendChild(p);return;}
+ adminCatalog.forEach(item=>{
+  const row=document.createElement("div");row.className="manager-row";
+  const info=document.createElement("div");const title=document.createElement("strong");title.textContent=item.titulo||"Sem título";
+  const meta=document.createElement("small");meta.textContent=(item.tipo||"Conteúdo")+" • "+(item.publicado?"PUBLICADO":"RASCUNHO");meta.className=item.publicado?"status-active":"status-inactive";info.append(title,meta);
+  const button=document.createElement("button");button.type="button";button.className=item.publicado?"secondary":"";
+  button.textContent=item.publicado?"DESPUBLICAR":"PUBLICAR";
+  button.addEventListener("click",()=>togglePublish("Catálogo","id",item.id,item.publicado,button));
+  row.append(info,button);container.appendChild(row);
+  adminSeasons.filter(s=>s.serie_id===item.id).forEach(season=>{
+   const sr=document.createElement("div");sr.className="manager-row";sr.style.paddingLeft="18px";
+   const si=document.createElement("div");const st=document.createElement("strong");st.textContent="↳ "+(season.titulo||("Temporada "+season.numero));const sm=document.createElement("small");sm.textContent=season.publicado?"PUBLICADA":"RASCUNHO";sm.className=season.publicado?"status-active":"status-inactive";si.append(st,sm);
+   const sb=document.createElement("button");sb.type="button";sb.className=season.publicado?"secondary":"";sb.textContent=season.publicado?"DESPUBLICAR":"PUBLICAR";sb.addEventListener("click",()=>togglePublish("series_seasons","id",season.id,season.publicado,sb));sr.append(si,sb);container.appendChild(sr);
+   adminEpisodes.filter(e=>e.temporada_id===season.id).forEach(ep=>{
+    const er=document.createElement("div");er.className="manager-row";er.style.paddingLeft="36px";
+    const ei=document.createElement("div");const et=document.createElement("strong");et.textContent="E"+ep.numero+" — "+ep.titulo;const em=document.createElement("small");em.textContent=(ep.publicado?"PUBLICADO":"RASCUNHO")+" • "+ep.video_path;em.className=ep.publicado?"status-active":"status-inactive";ei.append(et,em);
+    const eb=document.createElement("button");eb.type="button";eb.className=ep.publicado?"secondary":"";eb.textContent=ep.publicado?"DESPUBLICAR":"PUBLICAR";eb.addEventListener("click",()=>togglePublish("series_episodes","id",ep.id,ep.publicado,eb));er.append(ei,eb);container.appendChild(er);
+   });
+  });
+ });
+}
+async function togglePublish(table,column,id,current,button){
+ setBusy(button,true,"SALVANDO...");
+ const {error}=await db.from(table).update({publicado:!current}).eq(column,id);
+ setBusy(button,false);
+ if(error){document.getElementById("contentMessage").textContent="Não foi possível alterar publicação: "+error.message;return;}
+ document.getElementById("contentMessage").textContent="Status de publicação atualizado.";
+ await loadAdminContent();await loadPublicCatalog();
+}
+document.getElementById("seriesForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=document.getElementById("saveContent");setBusy(button,true,"SALVANDO...");
+ const payload={titulo:document.getElementById("contentTitle").value.trim(),tipo:document.getElementById("contentType").value,descricao:document.getElementById("contentDescription").value.trim(),categoria:document.getElementById("contentCategory").value.trim(),ano:document.getElementById("contentYear").value?Number(document.getElementById("contentYear").value):null,poster_url:document.getElementById("contentPoster").value.trim()||null,video_url:"",destaque:false,publicado:false};
+ const {error}=await db.from("Catálogo").insert(payload);setBusy(button,false);
+ if(error){document.getElementById("contentMessage").textContent="Erro ao cadastrar: "+error.message;return;}
+ event.target.reset();document.getElementById("contentMessage").textContent="Filme/série cadastrado como rascunho. Agora você pode adicionar temporadas e episódios.";
+ await loadAdminContent();
+});
+document.getElementById("seasonForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=document.getElementById("saveSeason");setBusy(button,true,"SALVANDO...");
+ const payload={serie_id:Number(document.getElementById("seasonSeries").value),numero:Number(document.getElementById("seasonNumber").value),titulo:document.getElementById("seasonTitle").value.trim()||null,publicado:false};
+ const {error}=await db.from("series_seasons").insert(payload);setBusy(button,false);
+ if(error){document.getElementById("contentMessage").textContent="Erro ao cadastrar temporada: "+error.message;return;}
+ document.getElementById("seasonTitle").value="";document.getElementById("contentMessage").textContent="Temporada cadastrada como rascunho.";await loadAdminContent();
+});
+document.getElementById("episodeForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=document.getElementById("saveEpisode");setBusy(button,true,"VINCULANDO...");
+ const payload={temporada_id:Number(document.getElementById("episodeSeason").value),numero:Number(document.getElementById("episodeNumber").value),titulo:document.getElementById("episodeTitle").value.trim(),descricao:document.getElementById("episodeDescription").value.trim()||null,video_path:document.getElementById("episodeVideo").value,publicado:false};
+ const {error}=await db.from("series_episodes").insert(payload);setBusy(button,false);
+ if(error){document.getElementById("episodeMessage").textContent="Erro ao vincular episódio: "+error.message;return;}
+ document.getElementById("episodeTitle").value="";document.getElementById("episodeDescription").value="";document.getElementById("episodeMessage").textContent="Episódio vinculado ao vídeo e salvo como rascunho.";await loadAdminContent();
+});
+document.getElementById("refreshAdminContent").addEventListener("click",loadAdminContent);
+
 document.getElementById("refreshVideos").addEventListener("click",loadVideos);
 authButton.addEventListener("click",async()=>{
  const {data}=await db.auth.getSession();
@@ -321,7 +462,7 @@ db.auth.onAuthStateChange((_event,session)=>{
  const {data}=await db.auth.getSession();
  if(data.session)await openAdmin(data.session);
 })();
-render(shows);
+loadPublicCatalog();
 </script>
 </body>
 </html>
