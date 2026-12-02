@@ -1,107 +1,45 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MINHA SÉRIES+</title>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101014"><title>MINHA SÉRIES+</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
-header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;background:#19191f;gap:15px}
-.logo{font-size:27px;font-weight:bold;color:#ed102b}
-header span{color:#bbb;font-size:13px}
-.hero{padding:75px 6%;background:linear-gradient(90deg,#101014,#48101f,#101014);min-height:340px}
-.hero h1{font-size:42px;max-width:600px}
-.hero p{color:#ddd;font-size:18px;line-height:1.5}
-button{background:#ed102b;color:white;border:0;border-radius:7px;padding:14px 22px;font-weight:bold;cursor:pointer}
-section{padding:25px 4%}
-h2{font-size:23px}
-input{width:100%;padding:16px;background:#24242b;border:1px solid #555;border-radius:8px;color:white;font-size:16px}
-.catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;margin-top:22px}
-.card{background:#222228;border-radius:10px;overflow:hidden;cursor:pointer;transition:.2s}
-.card:hover{transform:scale(1.03)}
-.poster{height:220px;background:linear-gradient(145deg,#65152d,#17171d);display:flex;align-items:center;justify-content:center;font-size:65px}
-.info{padding:13px}
-.info h3{margin:5px 0 10px}
-.info p{color:#aaa;font-size:13px}
-#details{display:none;padding:30px 6%;background:#202027}
-#details p{color:#ccc;line-height:1.6}
-footer{text-align:center;color:#888;padding:35px}
-@media(max-width:500px){.hero h1{font-size:34px}.poster{height:190px}}
-</style>
-</head>
-<body>
-
-<header>
-<div class="logo">MINHA SÉRIES+</div>
-<span>Minha plataforma de streaming</span>
-</header>
-
-<div class="hero">
-<h1>Suas histórias começam aqui.</h1>
-<p>Descubra séries, acompanhe episódios e aproveite histórias criadas para você.</p>
-<button onclick="document.getElementById('catalogo').scrollIntoView()">VER SÉRIES</button>
-</div>
-
-<section id="catalogo">
-<h2>Nosso catálogo</h2>
-<input id="search" placeholder="Pesquisar filmes e séries..." oninput="filterSeries()">
-<div class="catalog" id="series"></div>
-</section>
-
-<section id="details">
-<h2 id="detailTitle"></h2>
-<p id="detailDescription"></p>
-<p id="detailSeason"></p>
-<button onclick="watchSelected()">ASSISTIR</button>
-<button onclick="closeDetails()" style="background:#444">VOLTAR</button>
-</section>
-
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#fff;font-family:Arial,sans-serif}header{padding:18px 5%;display:flex;justify-content:space-between;align-items:center;background:#19191f;gap:12px;flex-wrap:wrap}.logo{font-size:25px;font-weight:bold;color:#ed102b}.muted{color:#aaa;font-size:13px}.hero{padding:60px 6%;background:linear-gradient(90deg,#101014,#48101f,#101014);min-height:280px}.hero h1{font-size:38px}.hero p{color:#ddd;line-height:1.5}button{background:#ed102b;color:white;border:0;border-radius:7px;padding:12px 17px;font-weight:bold;cursor:pointer}.secondary{background:#444}.danger{background:#8f1829}section{padding:25px 4%}input,textarea,select{width:100%;padding:13px;background:#24242b;border:1px solid #555;border-radius:8px;color:white;margin:6px 0 12px}textarea{min-height:80px}.catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;margin-top:20px}.card{background:#222228;border-radius:10px;overflow:hidden;cursor:pointer}.poster{height:210px;background:linear-gradient(145deg,#65152d,#17171d);display:flex;align-items:center;justify-content:center;font-size:60px}.poster img{width:100%;height:100%;object-fit:cover}.info{padding:12px}.info p{color:#aaa;font-size:13px}#details,.panel{background:#202027;border-radius:10px;padding:18px;margin:15px 0}#details{display:none}.grid2,.row{display:flex;gap:10px;flex-wrap:wrap}.grid2>*{flex:1;min-width:180px}.row>*{flex:1}.check{display:flex;align-items:center;gap:8px}.check input{width:auto}.item{padding:12px 0;border-bottom:1px solid #444;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.status{color:#ffc0c8;font-size:13px;white-space:pre-wrap}footer{text-align:center;color:#888;padding:30px}@media(max-width:500px){.hero h1{font-size:31px}.poster{height:185px}}
+</style></head><body>
+<header><div class="logo">MINHA SÉRIES+</div><button id="accountButton" class="secondary">Entrar</button></header>
+<div class="hero"><h1>Suas histórias começam aqui.</h1><p>Descubra séries, acompanhe episódios e aproveite histórias criadas para você.</p><button onclick="document.getElementById('catalogo').scrollIntoView()">VER CATÁLOGO</button></div>
+<section id="catalogo"><h2>Nosso catálogo</h2><input id="search" placeholder="Pesquisar filmes e séries..."><div class="catalog" id="series">Carregando catálogo...</div></section>
+<section id="details"><h2 id="detailTitle"></h2><p id="detailDescription"></p><p id="detailMeta"></p><div id="playerArea"></div><div class="row"><button id="watchButton">ASSISTIR</button><button id="backButton" class="secondary">VOLTAR</button></div></section>
+<section id="login" style="display:none"><h2>Entrar na plataforma</h2><div class="panel" style="max-width:480px"><input id="email" type="email" autocomplete="username" placeholder="E-mail"><input id="password" type="password" autocomplete="current-password" placeholder="Senha"><button id="loginButton">ENTRAR</button><p id="loginStatus" class="status"></p><p class="muted">Use uma conta já cadastrada. Não compartilhe sua senha.</p></div></section>
+<section id="account" style="display:none"><p id="accountEmail" class="muted"></p><button id="logoutButton" class="secondary">SAIR DA CONTA</button></section>
+<section id="admin" style="display:none"><h2>Painel administrativo</h2><p class="muted">Gerencie o catálogo e os colaboradores autorizados.</p>
+<div class="panel"><h3 id="formTitle">Cadastrar título</h3><input id="title" placeholder="Nome do filme ou série"><div class="grid2"><select id="type"><option>Série</option><option>Filme</option></select><input id="year" type="number" placeholder="Ano"></div><div class="grid2"><input id="category" placeholder="Categoria"><input id="poster" type="url" placeholder="Link do pôster"></div><textarea id="description" placeholder="Descrição"></textarea><input id="video" type="url" placeholder="Link do vídeo (MP4 ou stream compatível)"><label class="check"><input id="published" type="checkbox" checked> Publicar no catálogo</label><div class="row"><button id="saveTitle">SALVAR TÍTULO</button><button id="cancelEdit" class="secondary" style="display:none">CANCELAR</button></div><p id="catalogStatus" class="status"></p></div>
+<div class="panel"><h3>Títulos cadastrados</h3><div id="adminCatalog" class="muted">Carregando...</div></div>
+<div class="panel"><h3>Gerenciar colaboradores</h3><p class="muted">A pessoa precisa ter uma conta cadastrada primeiro.</p><div class="row"><input id="collabEmail" type="email" placeholder="E-mail do colaborador"><button id="addCollab">AUTORIZAR</button></div><p id="collabStatus" class="status"></p><div id="collaborators"></div></div></section>
 <footer>MINHA SÉRIES+ © 2026</footer>
-
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const supabase = createClient("https://wdqjfjbefefnyptltxoi.supabase.co", "sb_publishable_N-WuaNOJLq-K09GRyIaPlw_cuX2dnyH");
-let shows = [], selectedShow = null;
-function render(items) {
- const container=document.getElementById("series"); container.innerHTML="";
- if(!items.length){container.textContent="Nenhum título publicado encontrado.";return;}
- items.forEach(show=>{
-  const card=document.createElement("div");card.className="card";
-  const poster=document.createElement("div");poster.className="poster";
-  if(show.poster_url){const img=document.createElement("img");img.src=show.poster_url;img.alt=show.titulo||"Pôster";img.style="width:100%;height:100%;object-fit:cover";poster.appendChild(img);}else poster.textContent="🎬";
-  const info=document.createElement("div");info.className="info";
-  const title=document.createElement("h3");title.textContent=show.titulo||"Sem título";
-  const meta=document.createElement("p");meta.textContent=[show.tipo,show.ano].filter(Boolean).join(" • ");
-  info.append(title,meta);card.append(poster,info);card.onclick=()=>openDetails(show);container.appendChild(card);
- });
-}
-async function loadCatalog(){
- const container=document.getElementById("series");container.textContent="Carregando catálogo...";
- const {data,error}=await supabase.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,video_url,destaque,publicado").eq("publicado",true).order("created_at",{ascending:false});
- if(error){console.error(error);container.textContent="Não foi possível carregar o catálogo. Verifique a conexão e as permissões do Supabase.";return;}
- shows=data||[];render(shows);
-}
-window.filterSeries=function(){
- const term=document.getElementById("search").value.toLocaleLowerCase("pt-BR");
- render(shows.filter(s=>(s.titulo||"").toLocaleLowerCase("pt-BR").includes(term)||(s.categoria||"").toLocaleLowerCase("pt-BR").includes(term)));
-};
-function openDetails(show){
- selectedShow=show;
- document.getElementById("detailTitle").textContent=show.titulo||"";
- document.getElementById("detailDescription").textContent=show.descricao||"";
- document.getElementById("detailSeason").textContent=[show.tipo,show.categoria,show.ano].filter(Boolean).join(" • ");
- const section=document.getElementById("details");section.style.display="block";
- const old=document.getElementById("player");if(old)old.remove();section.scrollIntoView();
-}
-window.closeDetails=function(){document.getElementById("details").style.display="none";document.getElementById("catalogo").scrollIntoView();};
-window.watchSelected=function(){
- if(!selectedShow||!selectedShow.video_url){alert("Este título ainda não tem vídeo cadastrado.");return;}
- let player=document.getElementById("player");
- if(!player){player=document.createElement("video");player.id="player";player.controls=true;player.playsInline=true;player.style="width:100%;max-width:900px;display:block;margin:20px auto;background:#000";document.getElementById("details").appendChild(player);}
- player.src=selectedShow.video_url;player.load();player.play().catch(()=>{});
-};
-loadCatalog();
-</script>
-</body>
-</html>
+import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
+const supabase=createClient("https://wdqjfjbefefnyptltxoi.supabase.co","sb_publishable_N-WuaNOJLq-K09GRyIaPlw_cuX2dnyH");
+const $=id=>document.getElementById(id);let shows=[],selected=null,editingId=null,isManager=false;
+const msg=(id,s)=>$(id).textContent=s||"";const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+const visible=(id,on)=>$(id).style.display=on?"block":"none";
+function render(items,target){const box=$(target||"series");box.innerHTML="";if(!items.length){box.textContent=target?"Nenhum título cadastrado.":"Nenhum título publicado encontrado.";return}items.forEach(s=>{const c=node("div",target?"item":"card");if(target){const label=node("span","",String(s.titulo||"Sem título")+" · "+(s.publicado?"Publicado":"Rascunho"));const actions=node("div","row");const e=node("button","secondary","EDITAR");e.onclick=()=>fillForm(s);const d=node("button","danger","EXCLUIR");d.onclick=()=>deleteTitle(s.id);actions.append(e,d);c.append(label,actions)}else{const p=node("div","poster");if(s.poster_url){const img=node("img");img.src=s.poster_url;img.alt=s.titulo||"Pôster";p.append(img)}else p.textContent="🎬";const info=node("div","info");info.append(node("h3","",s.titulo||"Sem título"),node("p","",[s.tipo,s.ano].filter(Boolean).join(" • ")));c.append(p,info);c.onclick=()=>openDetails(s)}box.append(c)})}
+async function loadCatalog(){const {data,error}=await supabase.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,video_url,destaque,publicado,created_at").eq("publicado",true).order("created_at",{ascending:false});if(error){$("series").textContent="Não foi possível carregar o catálogo.";console.error(error);return}shows=data||[];filterCatalog()}
+function filterCatalog(){const q=$("search").value.toLocaleLowerCase("pt-BR");render(shows.filter(s=>[s.titulo,s.categoria,s.tipo].some(v=>(v||"").toLocaleLowerCase("pt-BR").includes(q))))}
+function openDetails(s){selected=s;$("detailTitle").textContent=s.titulo||"";$("detailDescription").textContent=s.descricao||"";$("detailMeta").textContent=[s.tipo,s.categoria,s.ano].filter(Boolean).join(" • ");$("playerArea").innerHTML="";visible("details",true);$("details").scrollIntoView()}
+function closeDetails(){visible("details",false);$("catalogo").scrollIntoView()}
+$("backButton").onclick=closeDetails;$("watchButton").onclick=()=>{if(!selected||!selected.video_url){alert("Este título ainda não tem vídeo cadastrado.");return}const v=node("video");v.controls=true;v.playsInline=true;v.style="width:100%;max-width:900px;display:block;margin:18px auto;background:#000";v.src=selected.video_url;$("playerArea").replaceChildren(v);v.play().catch(()=>{})};
+async function refreshAdminCatalog(){const {data,error}=await supabase.from("Catálogo").select("*").order("created_at",{ascending:false});if(error){$("adminCatalog").textContent="Erro ao consultar títulos: "+error.message;return}render(data||[],"adminCatalog")}
+function resetForm(){editingId=null;$("formTitle").textContent="Cadastrar título";["title","year","category","poster","description","video"].forEach(id=>$(id).value="");$("type").value="Série";$("published").checked=true;$("cancelEdit").style.display="none"}
+function fillForm(s){editingId=s.id;$("formTitle").textContent="Editar título";$("title").value=s.titulo||"";$("type").value=s.tipo||"Série";$("year").value=s.ano||"";$("category").value=s.categoria||"";$("poster").value=s.poster_url||"";$("description").value=s.descricao||"";$("video").value=s.video_url||"";$("published").checked=!!s.publicado;$("cancelEdit").style.display="inline-block";$("admin").scrollIntoView()}
+async function saveTitle(){msg("catalogStatus","Salvando...");const p={titulo:$("title").value.trim(),tipo:$("type").value,ano:$("year").value?Number($("year").value):null,categoria:$("category").value.trim()||null,poster_url:$("poster").value.trim()||null,descricao:$("description").value.trim()||null,video_url:$("video").value.trim(),publicado:$("published").checked};if(!p.titulo){msg("catalogStatus","Informe o nome do título.");return}const q=editingId?supabase.from("Catálogo").update(p).eq("id",editingId):supabase.from("Catálogo").insert(p);const {error}=await q;if(error){msg("catalogStatus","Erro ao salvar: "+error.message);return}msg("catalogStatus","Título salvo.");resetForm();await refreshAdminCatalog();await loadCatalog()}
+async function deleteTitle(id){if(!confirm("Tem certeza que deseja excluir este título?"))return;const {error}=await supabase.from("Catálogo").delete().eq("id",id);if(error){alert("Erro ao excluir: "+error.message);return}await refreshAdminCatalog();await loadCatalog()}
+async function loadCollaborators(){const {data,error}=await supabase.rpc("admin_list_collaborators");if(error){$("collaborators").textContent="A função admin_list_collaborators ainda precisa estar exposta na Data API do Supabase. Detalhe: "+error.message;return}$("collaborators").innerHTML="";if(!data||!data.length){$("collaborators").textContent="Nenhum colaborador cadastrado.";return}data.forEach(c=>{const r=node("div","item",c.email+" · "+(c.active?"Ativo":"Desativado"));const b=node("button",c.active?"danger":"secondary",c.active?"DESATIVAR":"REATIVAR");b.onclick=()=>manageCollaborator(c.email,!c.active);r.append(b);$("collaborators").append(r)})}
+async function manageCollaborator(email,active){msg("collabStatus","Atualizando autorização...");const {error}=await supabase.rpc("admin_manage_collaborator",{p_email:email,p_active:active});if(error){msg("collabStatus","Erro: "+error.message);return}msg("collabStatus",active?"Colaborador autorizado.":"Colaborador desativado.");await loadCollaborators()}
+$("addCollab").onclick=async()=>{const email=$("collabEmail").value.trim();if(!email){msg("collabStatus","Informe o e-mail.");return}await manageCollaborator(email,true);$("collabEmail").value=""};
+async function checkManager(){const {error}=await supabase.rpc("admin_list_collaborators");isManager=!error;visible("admin",isManager);if(isManager){await refreshAdminCatalog();await loadCollaborators()}}
+async function updateSession(session){const signed=!!session;visible("account",signed);visible("login",!signed);$("accountButton").textContent=signed?"Minha conta":"Entrar";$("accountEmail").textContent=signed?session.user.email:"";if(signed)await checkManager();else{isManager=false;visible("admin",false)}}
+$("accountButton").onclick=async()=>{const {data}=await supabase.auth.getSession();const id=data.session?"account":"login";visible(id,true);$(id).scrollIntoView()};
+$("loginButton").onclick=async()=>{msg("loginStatus","Entrando...");const {data,error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){msg("loginStatus","Não foi possível entrar: "+error.message);return}msg("loginStatus","Login realizado.");await updateSession(data.session)};
+$("logoutButton").onclick=async()=>{const {error}=await supabase.auth.signOut();if(error){alert("Erro ao sair: "+error.message);return}await updateSession(null)};
+$("saveTitle").onclick=saveTitle;$("cancelEdit").onclick=resetForm;$("search").addEventListener("input",filterCatalog);
+supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>updateSession(session),0)});
+const {data:{session}}=await supabase.auth.getSession();await updateSession(session);await loadCatalog();
+</script></body></html>
