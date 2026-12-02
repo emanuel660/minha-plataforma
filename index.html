@@ -51,6 +51,7 @@ footer{text-align:center;color:#888;padding:35px}
 <span>Minha plataforma de streaming</span>
 <button id="authButton" type="button">ENTRAR</button>
 </header>
+<div id="customerStatus" class="muted" style="display:none;margin:12px 4%;padding:12px;background:#1b1b23;border:1px solid #444;border-radius:8px"></div>
 
 <div class="hero">
 <h1>Suas histórias começam aqui.</h1>
@@ -60,13 +61,14 @@ footer{text-align:center;color:#888;padding:35px}
 
 <section id="loginPanel" aria-label="Acesso administrativo">
 <h2>Entrar na plataforma</h2>
-<p class="muted">Entre com uma conta já cadastrada. O cadastro de novas contas não é feito por esta tela.</p>
+<p class="muted">Entre na sua conta ou crie uma conta de cliente para acessar os conteúdos liberados.</p>
 <form id="loginForm">
 <label for="loginEmail">E-mail</label>
 <input id="loginEmail" type="email" autocomplete="username" required>
 <label for="loginPassword">Senha</label>
 <input id="loginPassword" type="password" autocomplete="current-password" required>
 <button id="loginSubmit" type="submit">ENTRAR</button>
+<button id="createCustomerAccount" class="secondary" type="button">CRIAR CONTA DE CLIENTE</button>
 <button id="closeLogin" class="secondary" type="button">FECHAR</button>
 </form>
 <div id="authMessage" role="status"></div>
@@ -147,7 +149,13 @@ footer{text-align:center;color:#888;padding:35px}
 <h2 id="detailTitle"></h2>
 <p id="detailDescription"></p>
 <div id="detailSeason"></div>
-<button onclick="alert('Em breve: episódios disponíveis para assistir!')">ASSISTIR</button>
+<p id="customerPlaybackMessage" class="muted" role="status"></p>
+<div id="customerVideoPlayer" style="display:none;background:#111;padding:14px;border:1px solid #444;border-radius:10px;margin:18px 0">
+ <h3 id="customerVideoTitle">Reproduzindo</h3>
+ <video id="customerVideoElement" controls playsinline preload="metadata" style="display:block;width:100%;max-height:65vh;background:#000;border-radius:8px"></video>
+ <p id="customerVideoStatus" class="muted">Reprodução protegida.</p>
+ <button id="closeCustomerVideo" class="secondary" type="button">FECHAR PLAYER</button>
+</div>
 <button onclick="closeDetails()" class="secondary">VOLTAR</button>
 </section>
 
@@ -189,30 +197,70 @@ function filterSeries(){
  render(publicShows.filter(s=>(s.titulo||"").toLowerCase().includes(term)));
 }
 async function openDetails(show){
+ stopCustomerVideo();
  document.getElementById("detailTitle").textContent=show.titulo||"";
  document.getElementById("detailDescription").textContent=show.descricao||"";
+ document.getElementById("customerPlaybackMessage").textContent="";
  const detail=document.getElementById("detailSeason");
- detail.textContent="Carregando temporadas e episódios...";
+ detail.innerHTML="";
  document.getElementById("details").style.display="block";
  document.getElementById("details").scrollIntoView();
  if(show.tipo==="Filme"){
-  detail.textContent="Filme cadastrado. A reprodução para clientes será ativada junto com as regras de assinatura e compra.";
-  return;
+  const p=document.createElement("p");p.className="muted";p.textContent="Este filme está no catálogo. Para assistir, entre na sua conta e tenha uma assinatura ativa ou a compra deste filme.";
+  const btn=document.createElement("button");btn.type="button";btn.textContent="▶ ASSISTIR FILME";btn.addEventListener("click",()=>playCustomerContent("movie",show.id,show.titulo));
+  detail.append(p,btn);return;
  }
+ detail.textContent="Carregando temporadas e episódios...";
  const {data:seasons,error}=await db.from("series_seasons").select("id,numero,titulo").eq("serie_id",show.id).eq("publicado",true).order("numero");
  if(error){detail.textContent="Não foi possível carregar temporadas.";return;}
  detail.innerHTML="";
  if(!seasons?.length){detail.textContent="Temporadas em preparação.";return;}
  for(const season of seasons){
-  const block=document.createElement("div");const heading=document.createElement("h3");heading.textContent=season.titulo||("Temporada "+season.numero);block.appendChild(heading);
-  const {data:episodes}=await db.from("series_episodes").select("id,numero,titulo,descricao").eq("temporada_id",season.id).eq("publicado",true).order("numero");
+  const block=document.createElement("div");
+  const heading=document.createElement("h3");heading.textContent=season.titulo||("Temporada "+season.numero);block.appendChild(heading);
+  const {data:episodes,error:episodeError}=await db.from("series_episodes").select("id,numero,titulo,descricao").eq("temporada_id",season.id).eq("publicado",true).order("numero");
+  if(episodeError){const p=document.createElement("p");p.className="muted";p.textContent="Não foi possível carregar os episódios.";block.appendChild(p);}
   if(!episodes?.length){const p=document.createElement("p");p.className="muted";p.textContent="Episódios em preparação.";block.appendChild(p);}
-  (episodes||[]).forEach(ep=>{const p=document.createElement("p");p.textContent="Episódio "+ep.numero+" — "+ep.titulo;block.appendChild(p);});
+  (episodes||[]).forEach(ep=>{
+   const row=document.createElement("div");row.className="manager-row";
+   const label=document.createElement("span");label.textContent="Episódio "+ep.numero+" — "+ep.titulo;
+   const btn=document.createElement("button");btn.type="button";btn.textContent="▶ ASSISTIR";btn.addEventListener("click",()=>playCustomerContent("episode",ep.id,ep.titulo));
+   row.append(label,btn);block.appendChild(row);
+  });
   detail.appendChild(block);
  }
- const note=document.createElement("p");note.className="muted";note.textContent="A reprodução para clientes será liberada depois da configuração de assinaturas e compras.";detail.appendChild(note);
 }
+async function playCustomerContent(kind,id,title){
+ const message=document.getElementById("customerPlaybackMessage");
+ const {data:sessionData}=await db.auth.getSession();
+ if(!sessionData.session){message.textContent="Entre ou crie sua conta para verificar seu acesso.";showLogin();return;}
+ const panel=document.getElementById("customerVideoPlayer");
+ const video=document.getElementById("customerVideoElement");
+ const status=document.getElementById("customerVideoStatus");
+ document.getElementById("customerVideoTitle").textContent=title||"Reproduzindo";
+ panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"center"});
+ video.pause();video.removeAttribute("src");video.load();
+ status.textContent="Verificando sua assinatura ou compra...";
+ message.textContent="";
+ const {data,error}=await db.functions.invoke("customer-video-playback",{body:{kind,id}});
+ if(error||!data?.signedUrl){
+  panel.style.display="none";
+  message.textContent=data?.error||error?.message||"Não foi possível liberar este conteúdo.";
+  return;
+ }
+ video.src=data.signedUrl;video.load();
+ status.textContent="Acesso autorizado. Link de reprodução privado e temporário.";
+ try{await video.play();}catch(_e){status.textContent="Vídeo carregado. Toque em reproduzir no player.";}
+}
+function stopCustomerVideo(){
+ const video=document.getElementById("customerVideoElement");
+ if(video){video.pause();video.removeAttribute("src");video.load();}
+ const panel=document.getElementById("customerVideoPlayer");
+ if(panel)panel.style.display="none";
+}
+document.getElementById("closeCustomerVideo").addEventListener("click",stopCustomerVideo);
 function closeDetails(){
+ stopCustomerVideo();
  document.getElementById("details").style.display="none";
  document.getElementById("catalogo").scrollIntoView();
 }
@@ -267,12 +315,20 @@ async function loadCollaborators(){
 }
 async function openAdmin(session){
  hideLogin();
+ authButton.textContent="SAIR";
+ const customerStatus=document.getElementById("customerStatus");
+ customerStatus.style.display="none";
  document.getElementById("signedInAs").textContent="Conta conectada: "+(session.user.email||"usuário autenticado");
  adminPanel.style.display="block";
- authButton.textContent="SAIR";
  const ok=await loadCollaborators();
- if(ok){await loadVideos();await loadAdminContent();}
- if(!ok){adminPanel.style.display="none";authButton.textContent="SAIR";}
+ if(ok){
+  await loadVideos();await loadAdminContent();
+  adminPanel.style.display="block";
+ }else{
+  adminPanel.style.display="none";
+  customerStatus.style.display="block";
+  customerStatus.textContent="Conta conectada: "+(session.user.email||"cliente")+". Para assistir, sua conta precisa ter uma assinatura ativa ou uma compra válida.";
+ }
 }
 async function changeCollaborator(email,active,button){
  if(!confirm((active?"Reativar":"Desativar")+" o acesso de "+email+"?"))return;
@@ -294,6 +350,20 @@ document.getElementById("loginForm").addEventListener("submit",async event=>{
  setBusy(button,false);
  if(error){authMessage.textContent="Não foi possível entrar: "+error.message;return;}
  await openAdmin(data.session);
+});
+document.getElementById("createCustomerAccount").addEventListener("click",async()=>{
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ if(!email || !password){authMessage.textContent="Informe e-mail e senha para criar sua conta.";return;}
+ if(password.length<8){authMessage.textContent="Use uma senha com pelo menos 8 caracteres.";return;}
+ const button=document.getElementById("createCustomerAccount");
+ setBusy(button,true,"CRIANDO CONTA...");
+ authMessage.textContent="";
+ const {data,error}=await db.auth.signUp({email,password});
+ setBusy(button,false);
+ if(error){authMessage.textContent="Não foi possível criar a conta: "+error.message;return;}
+ if(data.session){await openAdmin(data.session);}
+ else{authMessage.textContent="Cadastro iniciado! Confira seu e-mail para confirmar a conta e depois entre na plataforma.";}
 });
 document.getElementById("closeLogin").addEventListener("click",hideLogin);
 document.getElementById("addManager").addEventListener("click",async()=>{
@@ -489,15 +559,19 @@ document.getElementById("refreshVideos").addEventListener("click",loadVideos);
 authButton.addEventListener("click",async()=>{
  const {data}=await db.auth.getSession();
  if(data.session){
+  stopCustomerVideo();
   await db.auth.signOut();
   adminPanel.style.display="none";
+  document.getElementById("customerStatus").style.display="none";
   authButton.textContent="ENTRAR";
   adminMessage.textContent="";
  }else{showLogin();}
 });
 db.auth.onAuthStateChange((_event,session)=>{
  if(!session){
+  stopCustomerVideo();
   adminPanel.style.display="none";
+  document.getElementById("customerStatus").style.display="none";
   authButton.textContent="ENTRAR";
  }
 });
