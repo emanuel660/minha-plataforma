@@ -550,7 +550,8 @@ async function togglePublish(table,column,id,current,button){
  setBusy(button,false);
  if(error){document.getElementById("contentMessage").textContent="Não foi possível alterar publicação: "+error.message;return;}
  document.getElementById("contentMessage").textContent="Status de publicação atualizado.";
- await loadAdminContent();await loadPublicCatalog();
+ await loadAdminContent();await loadSubscriptionPlans();
+loadPublicCatalog();
 loadSubscriptionPlans();
 }
 document.getElementById("seriesForm").addEventListener("submit",async event=>{
