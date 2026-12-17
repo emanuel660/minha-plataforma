@@ -69,6 +69,13 @@ footer{text-align:center;color:#888;padding:35px}
 <button onclick="document.getElementById('catalogo').scrollIntoView()">VER SÉRIES</button>
 </div>
 
+<section id="planos" aria-label="Planos de assinatura">
+<h2>Escolha seu plano</h2>
+<p class="muted">Tenha acesso às séries e filmes da MINHA SÉRIES+ durante o período da sua assinatura.</p>
+<div id="subscriptionPlans" class="plans-grid"><p class="muted">Carregando planos...</p></div>
+<p class="muted">Os valores estão cadastrados. A contratação e a cobrança serão liberadas assim que concluirmos a integração do pagamento.</p>
+</section>
+
 <section id="loginPanel" aria-label="Acesso administrativo">
 <h2>Entrar na plataforma</h2>
 <p class="muted">Entre na sua conta ou crie uma conta de cliente para acessar os conteúdos liberados.</p>
@@ -530,6 +537,7 @@ async function togglePublish(table,column,id,current,button){
  if(error){document.getElementById("contentMessage").textContent="Não foi possível alterar publicação: "+error.message;return;}
  document.getElementById("contentMessage").textContent="Status de publicação atualizado.";
  await loadAdminContent();await loadPublicCatalog();
+loadSubscriptionPlans();
 }
 document.getElementById("seriesForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=document.getElementById("saveContent");setBusy(button,true,"SALVANDO...");
