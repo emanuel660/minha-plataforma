@@ -207,6 +207,18 @@ function render(items){
 function formatPlanPrice(cents){
  return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(cents||0)/100);
 }
+async function startSubscriptionCheckout(planCode,button){
+ const {data:sessionData}=await db.auth.getSession();
+ if(!sessionData.session){showLogin();document.getElementById("authMessage").textContent="Entre ou crie sua conta antes de contratar um plano.";return;}
+ setBusy(button,true,"ABRINDO MERCADO PAGO...");
+ const {data,error}=await db.functions.invoke("mercadopago-create-checkout",{body:{plan_code:planCode}});
+ setBusy(button,false);
+ if(error||!data?.checkout_url){
+  alert(data?.error||error?.message||"Não foi possível iniciar o pagamento. Tente novamente.");
+  return;
+ }
+ window.location.assign(data.checkout_url);
+}
 async function loadSubscriptionPlans(){
  const container=document.getElementById("subscriptionPlans");
  const {data,error}=await db.from("subscription_plans").select("code,name,duration_days,price_cents,currency").eq("active",true).order("display_order");
@@ -218,8 +230,10 @@ async function loadSubscriptionPlans(){
   const name=document.createElement("h3");name.textContent=plan.name;
   const price=document.createElement("div");price.className="plan-price";price.textContent=formatPlanPrice(plan.price_cents);
   const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=plan.duration_days+" dias de acesso";
-  const status=document.createElement("p");status.className="plan-status";status.textContent="Contratação em breve";
-  card.append(name,price,duration,status);container.appendChild(card);
+  const status=document.createElement("p");status.className="plan-status";status.textContent="Pagamento seguro pelo Mercado Pago";
+  const pay=document.createElement("button");pay.type="button";pay.textContent="ASSINAR AGORA";
+  pay.addEventListener("click",()=>startSubscriptionCheckout(plan.code,pay));
+  card.append(name,price,duration,status,pay);container.appendChild(card);
  });
 }
 
