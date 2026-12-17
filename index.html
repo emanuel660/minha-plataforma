@@ -46,6 +46,12 @@ form{margin:12px 0 24px}
 .add-row{display:grid;grid-template-columns:minmax(180px,1fr) auto;gap:10px;align-items:center}
 .add-row input{margin:0}
 footer{text-align:center;color:#888;padding:35px}
+.plans-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:20px}
+.plan-card{background:#222228;border:1px solid #45454f;border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.plan-card h3{margin:0;font-size:20px}
+.plan-price{font-size:30px;font-weight:bold;color:#fff}
+.plan-detail{color:#bbb;font-size:14px;line-height:1.5}
+.plan-status{margin-top:auto;color:#ffd27a;font-size:12px}
 @media(max-width:500px){.hero h1{font-size:34px}.poster{height:190px}.add-row{grid-template-columns:1fr}.add-row button{width:100%}}
 </style>
 </head>
@@ -191,6 +197,25 @@ function render(items){
   info.append(title,meta);card.append(poster,info);card.addEventListener("click",()=>openDetails(show));container.appendChild(card);
  });
 }
+function formatPlanPrice(cents){
+ return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(cents||0)/100);
+}
+async function loadSubscriptionPlans(){
+ const container=document.getElementById("subscriptionPlans");
+ const {data,error}=await db.from("subscription_plans").select("code,name,duration_days,price_cents,currency").eq("active",true).order("display_order");
+ if(error){container.textContent="Não foi possível carregar os planos: "+error.message;return;}
+ container.innerHTML="";
+ if(!data?.length){container.textContent="Nenhum plano disponível no momento.";return;}
+ data.forEach(plan=>{
+  const card=document.createElement("article");card.className="plan-card";
+  const name=document.createElement("h3");name.textContent=plan.name;
+  const price=document.createElement("div");price.className="plan-price";price.textContent=formatPlanPrice(plan.price_cents);
+  const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=plan.duration_days+" dias de acesso";
+  const status=document.createElement("p");status.className="plan-status";status.textContent="Contratação em breve";
+  card.append(name,price,duration,status);container.appendChild(card);
+ });
+}
+
 async function loadPublicCatalog(){
  const {data,error}=await db.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,destaque").eq("publicado",true).order("destaque",{ascending:false}).order("titulo");
  if(error){document.getElementById("series").textContent="Não foi possível carregar o catálogo: "+error.message;return;}
