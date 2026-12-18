@@ -71,9 +71,9 @@ footer{text-align:center;color:#888;padding:35px}
 
 <section id="planos" aria-label="Planos de assinatura">
 <h2>Escolha seu plano</h2>
-<p class="muted">Tenha acesso às séries e filmes da MINHA SÉRIES+ durante o período da sua assinatura.</p>
+<p class="muted">Assine e tenha acesso às séries e filmes. A renovação e a cobrança são automáticas conforme o período escolhido.</p>
 <div id="subscriptionPlans" class="plans-grid"><p class="muted">Carregando planos...</p></div>
-<p class="muted">Os valores estão cadastrados. A contratação e a cobrança serão liberadas assim que concluirmos a integração do pagamento.</p>
+<p class="muted">As assinaturas são processadas com segurança pelo Mercado Pago e renovadas automaticamente conforme o plano escolhido.</p>
 </section>
 
 <section id="loginPanel" aria-label="Acesso administrativo">
@@ -148,7 +148,7 @@ footer{text-align:center;color:#888;padding:35px}
 <button id="refreshManagers" class="secondary" type="button">ATUALIZAR LISTA</button>
 <hr style="border-color:#38383f;margin:28px 0">
 <h3>Arquivos de vídeo privados</h3>
-<p class="muted">Os vídeos enviados aqui ficam em armazenamento privado. Somente administradores e colaboradores ativos conseguem listar, baixar ou excluir os arquivos. Clientes ainda não recebem acesso até configurarmos assinatura e compras.</p>
+<p class="muted">Os vídeos enviados aqui ficam em armazenamento privado. Somente administradores e colaboradores ativos conseguem listar, baixar ou excluir os arquivos. O acesso do cliente é liberado automaticamente somente depois que o Mercado Pago confirmar o pagamento da assinatura.</p>
 <input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.m3u8,.ts">
 <button id="uploadVideo" type="button">ENVIAR VÍDEO</button>
 <div id="videoMessage" class="muted" role="status"></div>
@@ -229,7 +229,7 @@ async function loadSubscriptionPlans(){
   const card=document.createElement("article");card.className="plan-card";
   const name=document.createElement("h3");name.textContent=plan.name;
   const price=document.createElement("div");price.className="plan-price";price.textContent=formatPlanPrice(plan.price_cents);
-  const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=plan.duration_days+" dias de acesso";
+  const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=({weekly:"Cobrança a cada 7 dias",monthly:"Cobrança mensal",quarterly:"Cobrança a cada 3 meses",annual:"Cobrança anual"})[plan.code]||("Acesso por "+plan.duration_days+" dias");
   const status=document.createElement("p");status.className="plan-status";status.textContent="Cobrança recorrente automática pelo Mercado Pago";
   const pay=document.createElement("button");pay.type="button";pay.textContent="ASSINAR AGORA";
   pay.addEventListener("click",()=>startSubscriptionCheckout(plan.code,pay));
