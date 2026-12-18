@@ -230,7 +230,7 @@ async function loadSubscriptionPlans(){
   const name=document.createElement("h3");name.textContent=plan.name;
   const price=document.createElement("div");price.className="plan-price";price.textContent=formatPlanPrice(plan.price_cents);
   const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=plan.duration_days+" dias de acesso";
-  const status=document.createElement("p");status.className="plan-status";status.textContent="Pagamento seguro pelo Mercado Pago";
+  const status=document.createElement("p");status.className="plan-status";status.textContent="Cobrança recorrente automática pelo Mercado Pago";
   const pay=document.createElement("button");pay.type="button";pay.textContent="ASSINAR AGORA";
   pay.addEventListener("click",()=>startSubscriptionCheckout(plan.code,pay));
   card.append(name,price,duration,status,pay);container.appendChild(card);
