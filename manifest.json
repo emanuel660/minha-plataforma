@@ -1,7 +1,7 @@
 {
-  "name": "MINHA SÉRIES+",
-  "short_name": "Séries+",
-  "description": "Minha plataforma de streaming",
+  "name": "Dramamix",
+  "short_name": "Dramamix",
+  "description": "Seu streaming de dramas e séries",
   "id": "./",
   "start_url": "./",
   "scope": "./",
