@@ -514,7 +514,7 @@ function renderAdminContent(){
  adminCatalog.forEach(item=>{
   const row=document.createElement("div");row.className="manager-row";
   const info=document.createElement("div");const title=document.createElement("strong");title.textContent=item.titulo||"Sem título";
-  const meta=document.createElement("small");meta.textContent=(item.tipo||"Conteúdo")+" • "+(item.publicado?"PUBLICADO":"RASCUNHO");meta.className=item.publicado?"status-active":"status-inactive";info.append(title,meta);
+  const meta=document.createElement("small");meta.textContent=(item.tipo||"Conteúdo")+" • "+(item.publicado?"PUBLICADO":"RASCUNHO")+" • "+(Number(item.purchase_price_cents)>0?formatPlanPrice(item.purchase_price_cents):"SEM PREÇO");meta.className=item.publicado?"status-active":"status-inactive";info.append(title,meta);
   const button=document.createElement("button");button.type="button";button.className=item.publicado?"secondary":"";
   button.textContent=item.publicado?"DESPUBLICAR":"PUBLICAR";
   button.addEventListener("click",()=>togglePublish("Catálogo","id",item.id,item.publicado,button));
