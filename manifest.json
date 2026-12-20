@@ -11,7 +11,7 @@
   "theme_color": "#ed102b",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./icon-dramamix.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
