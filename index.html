@@ -69,11 +69,9 @@ footer{text-align:center;color:#888;padding:35px}
 <button onclick="document.getElementById('catalogo').scrollIntoView()">VER SÉRIES</button>
 </div>
 
-<section id="planos" aria-label="Planos de assinatura">
-<h2>Escolha seu plano</h2>
-<p class="muted">Assine e tenha acesso às séries e filmes. A renovação e a cobrança são automáticas conforme o período escolhido.</p>
-<div id="subscriptionPlans" class="plans-grid"><p class="muted">Carregando planos...</p></div>
-<p class="muted">As assinaturas são processadas com segurança pelo Mercado Pago e renovadas automaticamente conforme o plano escolhido.</p>
+<section id="compras" aria-label="Compra individual de conteúdos">
+<h2>Compre e assista</h2>
+<p class="muted">Escolha uma série ou filme e compre o acesso individual. O pagamento será concluído pelo Mercado Pago.</p>
 </section>
 
 <section id="loginPanel" aria-label="Acesso administrativo">
@@ -111,6 +109,7 @@ footer{text-align:center;color:#888;padding:35px}
 <select id="contentType" required><option value="Série">Série</option><option value="Filme">Filme</option></select>
 <label for="contentCategory">Categoria</label><input id="contentCategory" placeholder="Ação, drama, comédia...">
 <label for="contentYear">Ano</label><input id="contentYear" type="number" min="1900" max="2100" placeholder="2026">
+<label for="contentPrice">Preço de compra individual (R$)</label><input id="contentPrice" type="number" min="1" step="0.01" placeholder="Ex.: 9,90">
 <label for="contentPoster">Endereço da imagem da capa (opcional)</label><input id="contentPoster" type="url" placeholder="https://...">
 <label for="movieVideo">Vídeo privado (para filmes)</label><select id="movieVideo"><option value="">Selecione um vídeo enviado (opcional para séries)</option></select>
 <label for="contentDescription">Descrição</label><textarea id="contentDescription" rows="3" placeholder="Sinopse do conteúdo"></textarea>
@@ -207,38 +206,21 @@ function render(items){
 function formatPlanPrice(cents){
  return new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(Number(cents||0)/100);
 }
-async function startSubscriptionCheckout(planCode,button){
+async function startIndividualCheckout(targetType,targetId,button){
  const {data:sessionData}=await db.auth.getSession();
- if(!sessionData.session){showLogin();document.getElementById("authMessage").textContent="Entre ou crie sua conta antes de contratar um plano.";return;}
- setBusy(button,true,"ABRINDO MERCADO PAGO...");
- const {data,error}=await db.functions.invoke("mercadopago-create-checkout",{body:{plan_code:planCode}});
+ if(!sessionData.session){showLogin();document.getElementById("authMessage").textContent="Entre ou crie sua conta para comprar este conteúdo.";return;}
+ setBusy(button,true,"ABRINDO PAGAMENTO...");
+ const {data,error}=await db.functions.invoke("mercadopago-create-checkout",{body:{target_type:targetType,target_id:targetId}});
  setBusy(button,false);
- if(error||!data?.checkout_url){
-  alert(data?.error||error?.message||"Não foi possível iniciar o pagamento. Tente novamente.");
-  return;
- }
+ if(error||!data?.checkout_url){alert(data?.error||error?.message||"Não foi possível iniciar a compra.");return;}
  window.location.assign(data.checkout_url);
 }
 async function loadSubscriptionPlans(){
  const container=document.getElementById("subscriptionPlans");
- const {data,error}=await db.from("subscription_plans").select("code,name,duration_days,price_cents,currency").eq("active",true).order("display_order");
- if(error){container.textContent="Não foi possível carregar os planos: "+error.message;return;}
- container.innerHTML="";
- if(!data?.length){container.textContent="Nenhum plano disponível no momento.";return;}
- data.forEach(plan=>{
-  const card=document.createElement("article");card.className="plan-card";
-  const name=document.createElement("h3");name.textContent=plan.name;
-  const price=document.createElement("div");price.className="plan-price";price.textContent=formatPlanPrice(plan.price_cents);
-  const duration=document.createElement("p");duration.className="plan-detail";duration.textContent=({weekly:"Cobrança a cada 7 dias",monthly:"Cobrança mensal",quarterly:"Cobrança a cada 3 meses",annual:"Cobrança anual"})[plan.code]||("Acesso por "+plan.duration_days+" dias");
-  const status=document.createElement("p");status.className="plan-status";status.textContent="Cobrança recorrente automática pelo Mercado Pago";
-  const pay=document.createElement("button");pay.type="button";pay.textContent="ASSINAR AGORA";
-  pay.addEventListener("click",()=>startSubscriptionCheckout(plan.code,pay));
-  card.append(name,price,duration,status,pay);container.appendChild(card);
- });
+ if(container) container.innerHTML="";
 }
-
 async function loadPublicCatalog(){
- const {data,error}=await db.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,destaque").eq("publicado",true).order("destaque",{ascending:false}).order("titulo");
+ const {data,error}=await db.from("Catálogo").select("id,titulo,tipo,descricao,categoria,ano,poster_url,destaque,purchase_price_cents").eq("publicado",true).order("destaque",{ascending:false}).order("titulo");
  if(error){document.getElementById("series").textContent="Não foi possível carregar o catálogo: "+error.message;return;}
  publicShows=data||[];filterSeries();
 }
@@ -255,6 +237,14 @@ async function openDetails(show){
  detail.innerHTML="";
  document.getElementById("details").style.display="block";
  document.getElementById("details").scrollIntoView();
+ const purchase=document.createElement("div");purchase.className="manager-row";
+ const priceCents=Number(show.purchase_price_cents||0);
+ const priceLabel=document.createElement("strong");
+ priceLabel.textContent=priceCents>0?("Compra individual: "+formatPlanPrice(priceCents)):"Preço ainda não definido";
+ const buy=document.createElement("button");buy.type="button";buy.textContent="COMPRAR ACESSO";
+ buy.disabled=!(priceCents>0);
+ buy.addEventListener("click",()=>startIndividualCheckout("catalog",show.id,buy));
+ purchase.append(priceLabel,buy);detail.appendChild(purchase);
  if(show.tipo==="Filme"){
   const p=document.createElement("p");p.className="muted";p.textContent="Este filme está no catálogo. Para assistir, entre na sua conta e tenha uma assinatura ativa ou a compra deste filme.";
   const btn=document.createElement("button");btn.type="button";btn.textContent="▶ ASSISTIR FILME";btn.addEventListener("click",()=>playCustomerContent("movie",show.id,show.titulo));
@@ -491,7 +481,7 @@ document.getElementById("uploadVideo").addEventListener("click",async()=>{
 async function loadAdminContent(){
  const msg=document.getElementById("contentMessage");
  const [catalogRes,seasonRes,episodeRes,videoRes]=await Promise.all([
-  db.from("Catálogo").select("id,titulo,tipo,publicado,ano").order("titulo"),
+  db.from("Catálogo").select("id,titulo,tipo,publicado,ano,purchase_price_cents").order("titulo"),
   db.from("series_seasons").select("id,serie_id,numero,titulo,publicado").order("serie_id").order("numero"),
   db.from("series_episodes").select("id,temporada_id,numero,titulo,video_path,publicado").order("temporada_id").order("numero"),
   db.storage.from("videos").list("",{limit:100,sortBy:{column:"name",order:"asc"}})
@@ -559,7 +549,7 @@ document.getElementById("seriesForm").addEventListener("submit",async event=>{
  const type=document.getElementById("contentType").value;
  const selectedMovieVideo=document.getElementById("movieVideo").value;
  if(type==="Filme"&&!selectedMovieVideo){setBusy(button,false);document.getElementById("contentMessage").textContent="Selecione o vídeo privado do filme antes de cadastrar.";return;}
- const payload={titulo:document.getElementById("contentTitle").value.trim(),tipo:type,descricao:document.getElementById("contentDescription").value.trim(),categoria:document.getElementById("contentCategory").value.trim(),ano:document.getElementById("contentYear").value?Number(document.getElementById("contentYear").value):null,poster_url:document.getElementById("contentPoster").value.trim()||null,video_url:"",video_path:type==="Filme"?selectedMovieVideo:null,destaque:false,publicado:false};
+ const payload={titulo:document.getElementById("contentTitle").value.trim(),tipo:type,descricao:document.getElementById("contentDescription").value.trim(),categoria:document.getElementById("contentCategory").value.trim(),ano:document.getElementById("contentYear").value?Number(document.getElementById("contentYear").value):null,poster_url:document.getElementById("contentPoster").value.trim()||null,video_url:"",video_path:type==="Filme"?selectedMovieVideo:null,purchase_price_cents:document.getElementById("contentPrice").value?Math.round(Number(document.getElementById("contentPrice").value.replace(",","."))*100):null,destaque:false,publicado:false};
  const {error}=await db.from("Catálogo").insert(payload);setBusy(button,false);
  if(error){document.getElementById("contentMessage").textContent="Erro ao cadastrar: "+error.message;return;}
  event.target.reset();document.getElementById("contentMessage").textContent="Filme/série cadastrado como rascunho. Agora você pode adicionar temporadas e episódios.";
