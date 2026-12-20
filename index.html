@@ -518,7 +518,22 @@ function renderAdminContent(){
   const button=document.createElement("button");button.type="button";button.className=item.publicado?"secondary":"";
   button.textContent=item.publicado?"DESPUBLICAR":"PUBLICAR";
   button.addEventListener("click",()=>togglePublish("Catálogo","id",item.id,item.publicado,button));
-  row.append(info,button);container.appendChild(row);
+  const priceButton=document.createElement("button");priceButton.type="button";priceButton.className="secondary";priceButton.textContent="DEFINIR PREÇO";
+  priceButton.addEventListener("click",async()=>{
+   const current=Number(item.purchase_price_cents)>0?(Number(item.purchase_price_cents)/100).toFixed(2).replace(".",","):"";
+   const raw=window.prompt("Preço de compra individual em reais (ex.: 9,90). Deixe vazio para retirar o preço:",current);
+   if(raw===null)return;
+   const clean=raw.trim().replace(",",".");
+   const cents=clean===""?null:Math.round(Number(clean)*100);
+   if(cents!==null&&(!Number.isFinite(cents)||cents<=0)){document.getElementById("contentMessage").textContent="Informe um preço válido maior que zero.";return;}
+   priceButton.disabled=true;
+   const {error}=await db.from("Catálogo").update({purchase_price_cents:cents}).eq("id",item.id);
+   priceButton.disabled=false;
+   if(error){document.getElementById("contentMessage").textContent="Não foi possível salvar o preço: "+error.message;return;}
+   document.getElementById("contentMessage").textContent="Preço individual atualizado.";
+   await loadAdminContent();await loadPublicCatalog();
+  });
+  row.append(info,button,priceButton);container.appendChild(row);
   adminSeasons.filter(s=>s.serie_id===item.id).forEach(season=>{
    const sr=document.createElement("div");sr.className="manager-row";sr.style.paddingLeft="18px";
    const si=document.createElement("div");const st=document.createElement("strong");st.textContent="↳ "+(season.titulo||("Temporada "+season.numero));const sm=document.createElement("small");sm.textContent=season.publicado?"PUBLICADA":"RASCUNHO";sm.className=season.publicado?"status-active":"status-inactive";si.append(st,sm);
